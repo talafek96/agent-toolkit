@@ -25,6 +25,11 @@
       "name": "statusline",
       "source": "./plugins/statusline",
       "description": "A four-row status line: session and tasks, project and git status, model and context used, cost, time and rate limits. Installed by hand with /statusline:setup."
+    },
+    {
+      "name": "vidscribe",
+      "source": "./plugins/vidscribe",
+      "description": "Screen recordings with Hebrew, English or mixed speech -> word-timed text and frames Claude reads. Local whisper.cpp; models once per laptop."
     }
   ]
 }
