@@ -65,6 +65,40 @@ class T(unittest.TestCase):
         self.assertEqual(v.window_text(pc, "he", 0, 2), "פגישה ביום")
         self.assertEqual(v.window_text(pc, "he", 2, 4), "שלישי.")
 
+    # the --prompt of a real 8.5 min recording; during pauses the English model recited its tail as speech
+    PROMPT = ("PicPrep, Board, Edit, Watermark, Export, Settings, preset, share card, Free Transform, blur, Stepping out, "
+              "Bursting out, Nameplate, In front of the card, Who is it for, Apply, Fills the slide, In the card, bars, "
+              "edge, overlay, layer")
+
+    def test_prompt_echo_dropped_and_filler_marked(self):
+        # real piece at 0:36: HE "אה..." (-1.39), EN the prompt's tail (-0.87) was marked as speech
+        en = v.parse_whisper(fake("In the card, bars, edge, overlay, layer", 0.42))
+        he = v.parse_whisper(fake("אה...", 0.25))
+        en, drop = v.screen(en, self.PROMPT)
+        self.assertEqual(drop["why"], "repeated the --prompt")
+        self.assertEqual((en["text"], en["tokens"]), ("", []))
+        self.assertEqual(v.pick(en, he)[0], "he")
+
+    def test_prompt_echo_keeps_real_speech(self):
+        # real English speech from the same recording that uses prompt words; must stay
+        for t in ("Blur behind the card", "Share card, I expected it to", "Photo cannot fill the box between the bars",
+                  "There is no icon of the person or subject selected"):
+            self.assertFalse(v.prompt_echo(t, self.PROMPT), t)
+        self.assertFalse(v.prompt_echo("In the card, bars, edge", None))
+
+    def test_english_loop_dropped(self):
+        # real piece at 1:12: EN looped "What is it for" while HE heard "כן."
+        en = v.parse_whisper(fake("What is it for, " * 6, 0.6))
+        he = v.parse_whisper(fake("כן.", 0.2))
+        en, drop = v.screen(en, None)
+        self.assertEqual(drop["why"], "looped")
+        self.assertEqual(v.pick(en, he)[0], "he")
+
+    def test_dropped_shown_in_bundle(self):
+        pc = [{"start": 0, "end": 4, "chosen": "he", "text": {"he": "אה...", "en": ""},
+               "dropped": {"en": {"text": "In the card, bars, edge, overlay, layer", "why": "repeated the --prompt"}}}]
+        self.assertIn("dropped [EN]: repeated the --prompt, not speech", v.build_bundle(pc, ["f1"], 5, 5))
+
     def test_raw_newline_in_whisper_json(self):
         # real run: whisper-cli wrote a raw newline inside a Hebrew "text" string; the run died in json.load
         import tempfile

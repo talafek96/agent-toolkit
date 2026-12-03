@@ -49,15 +49,41 @@ def pick(en, he, margin=SAME_MARGIN):
     Hebrew into English, and the ivrit model turns English into Hebrew (e.g. "Now I am opening the export tab" ->
     "\u05E2\u05DB\u05E9\u05D9\u05D5 \u05D0\u05E0\u05D9 \u05DE\u05EA\u05D7\u05D9\u05DC \u05D0\u05EA \u05D4\u05D0\u05E7\u05E1\u05E4\u05D5\u05E8\u05D8"). A translation scores worse than a transcript, so the score alone picks the right
     text; the upstream rule "HE wins whenever only it has Hebrew letters", with a 0.3 margin, marked those Hebrew
-    translations of English speech as the better text. A looped or empty HE text never wins. Returns (model, why)."""
+    translations of English speech as the better text. A looped or empty text never wins over a real one (`screen`
+empties invented text first, so a pause marks the other model's filler such as "אה..."). Returns (model, why)."""
     le, lh = avg_lp(en), avg_lp(he)
-    th = (he.get("text") or "").strip()
     note = f"logprob en {le:.2f} he {lh:.2f}"
-    if is_loop(th) or not th:
+    he_bad = is_loop(he.get("text")) or not (he.get("text") or "").strip()
+    en_bad = is_loop(en.get("text")) or not (en.get("text") or "").strip()
+    if he_bad and not en_bad:
         return "en", note + " (he looped or empty)"
+    if en_bad and not he_bad:
+        return "he", note + " (en looped or empty)"
     if lh >= le - margin:
         return "he", note
     return "en", note
+
+
+def prompt_echo(text, prompt):
+    """True when 4+ words and at least 80% of them are the --prompt's own words. Whisper reads the prompt as the speech
+    just before the piece, so on a pause it can recite it: a real 8.5 min recording got "In the card, bars, edge,
+    overlay, layer" (the prompt's last five terms) six times, each marked as the better text."""
+    if not prompt or not text:
+        return False
+    vocab = set(re.findall(r"\w+", prompt.lower()))
+    w = re.findall(r"\w+", text.lower())
+    return len(w) >= 4 and sum(x in vocab for x in w) / len(w) >= 0.8
+
+
+def screen(parsed, prompt):
+    """Empty a model's text and tokens when it only recited the prompt or looped, so neither the picker nor the
+    bundle treats it as speech. Returns (parsed, dropped) where dropped is {'text', 'why'} or None; the caller keeps
+    it in transcript.json so nothing is lost silently."""
+    t = parsed.get("text") or ""
+    why = "repeated the --prompt" if prompt_echo(t, prompt) else "looped" if is_loop(t) else None
+    if not why:
+        return parsed, None
+    return {**parsed, "text": "", "tokens": []}, {"text": t, "why": why}
 
 
 def clean(text, keep_stutters=True):
@@ -215,6 +241,8 @@ def build_bundle(pieces, frames, step, duration, keep=True):
             L.append(f"  - other [{other.upper()}]: {to or '(empty)'}")
             if p.get("tone"):
                 L.append(f"  - tone: {p['tone']['label']} ({p['tone']['score']:.2f})")
+            for k, d in sorted(p.get("dropped", {}).items()):
+                L.append(f"  - dropped [{k.upper()}]: {d['why']}, not speech")
         if not n:
             L.append("- (no speech)")
         L.append("")
@@ -274,10 +302,15 @@ def main(argv=None):
         run(["ffmpeg", "-y", "-ss", str(s), "-t", str(e - s), "-i", wav, "-c:a", "pcm_s16le", pw])
         en = parse_whisper(transcribe(wb, me, "en", pw, pw[:-4] + "_en", a.prompt, a.cpu), s)
         he = parse_whisper(transcribe(wb, mh, "he", pw, pw[:-4] + "_he", a.prompt, a.cpu), s)
+        en, en_drop = screen(en, a.prompt)
+        he, he_drop = screen(he, a.prompt)
         ch, why = pick(en, he, a.margin)
         pieces.append({"start": s, "end": e, "chosen": ch, "why": why,
                        "text": {"en": clean(en["text"], a.keep_stutters), "he": clean(he["text"], a.keep_stutters)},
                        "tokens": {"en": en["tokens"], "he": he["tokens"]}})
+        dropped = {k: v for k, v in (("en", en_drop), ("he", he_drop)) if v}
+        if dropped:
+            pieces[-1]["dropped"] = dropped
         if emo and (pieces[-1]["text"]["en"] or pieces[-1]["text"]["he"]):
             pieces[-1]["tone"] = emo(pw)
         print(f"piece {i + 1}/{len(pcs)} {mmss(s)}-{mmss(e)} -> {ch}", file=sys.stderr)
