@@ -65,6 +65,16 @@ class T(unittest.TestCase):
         self.assertEqual(v.window_text(pc, "he", 0, 2), "פגישה ביום")
         self.assertEqual(v.window_text(pc, "he", 2, 4), "שלישי.")
 
+    def test_raw_newline_in_whisper_json(self):
+        # real run: whisper-cli wrote a raw newline inside a Hebrew "text" string; the run died in json.load
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8", delete=False) as f:
+            f.write('{"transcription": [{"offsets": {"from": 0, "to": 1000}, "text": " שלום\nעולם", "tokens": []}]}')
+        try:
+            self.assertEqual(v.parse_whisper(v.read_whisper_json(f.name))["text"], "שלום\nעולם")
+        finally:
+            os.remove(f.name)
+
     def test_special_tokens_skipped(self):
         d = v.parse_whisper(fake("a b", 0.5))
         self.assertEqual(len(d["tokens"]), 2)

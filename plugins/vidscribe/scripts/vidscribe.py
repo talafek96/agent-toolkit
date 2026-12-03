@@ -138,8 +138,14 @@ def transcribe(wb, model, lang, wav, prefix, prompt=None, cpu=False):
     r = run(cmd)
     if r.returncode or not os.path.exists(prefix + ".json"):
         die(f"whisper failed ({lang}): {(r.stderr or '')[-300:]}")
-    with open(prefix + ".json", encoding="utf-8") as f:
-        return json.load(f)
+    return read_whisper_json(prefix + ".json")
+
+
+def read_whisper_json(path):
+    """whisper-cli -ojf can write a raw newline inside a "text" string (seen on a Hebrew piece of a real 8.5 min
+    recording, 2026-12-04), which json.load refuses by default; strict=False accepts control characters in strings."""
+    with open(path, encoding="utf-8") as f:
+        return json.load(f, strict=False)
 
 
 def mmss(s):
