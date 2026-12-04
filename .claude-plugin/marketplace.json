@@ -29,7 +29,7 @@
     {
       "name": "vidscribe",
       "source": "./plugins/vidscribe",
-      "description": "Screen recordings with Hebrew, English or mixed speech -> word-timed text and frames Claude reads. Local whisper.cpp; models once per laptop."
+      "description": "Screen recordings with speech in any language, or a mix such as Hebrew with English terms -> one fluent word-timed transcript and frames Claude reads. Asks your languages once. Local whisper.cpp; models once per laptop."
     }
   ]
 }

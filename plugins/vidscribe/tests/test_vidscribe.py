@@ -15,22 +15,27 @@ def fake(text, p, dur=3.0):
     return {"transcription": [{"offsets": {"from": 0, "to": int(dur * 1000)}, "text": " " + text, "tokens": toks}]}
 
 
+def pick2(en, he, margin=v.SAME_MARGIN):
+    """The two-language setup these cases come from: Hebrew first, then English."""
+    return v.pick({"en": en, "he": he}, ["he", "en"], margin)
+
+
 class T(unittest.TestCase):
     def test_he_wins(self):
         en, he = v.parse_whisper(fake("shalom hello", 0.3)), v.parse_whisper(fake("שלום עולם", 0.9))
-        self.assertEqual(v.pick(en, he)[0], "he")
+        self.assertEqual(pick2(en, he)[0], "he")
 
     def test_en_wins(self):
         en, he = v.parse_whisper(fake("hello world", 0.9)), v.parse_whisper(fake("hello wurld", 0.5))
-        self.assertEqual(v.pick(en, he)[0], "en")
+        self.assertEqual(pick2(en, he)[0], "en")
 
     def test_loop_goes_en(self):
         en, he = v.parse_whisper(fake("a b c", 0.2)), v.parse_whisper(fake("כן " * 10, 0.99))
-        self.assertEqual(v.pick(en, he)[0], "en")
+        self.assertEqual(pick2(en, he)[0], "en")
 
     def test_real_case_he_slightly_better(self):
         # real run: he -0.05 vs en -0.11 must give HE
-        self.assertEqual(v.pick({"segments": [{"start": 0, "end": 3, "avg_logprob": -0.11}], "text": "x"},
+        self.assertEqual(pick2({"segments": [{"start": 0, "end": 3, "avg_logprob": -0.11}], "text": "x"},
                                 {"segments": [{"start": 0, "end": 3, "avg_logprob": -0.05}], "text": "שלום"})[0], "he")
 
     def test_hebrew_translation_of_english_speech_loses(self):
@@ -38,7 +43,7 @@ class T(unittest.TestCase):
         # Hebrew letters only in HE must not make it win
         en = {"segments": [{"start": 0, "end": 5, "avg_logprob": -0.11}], "text": "Now I am opening the export tab"}
         he = {"segments": [{"start": 0, "end": 5, "avg_logprob": -0.32}], "text": "עכשיו אני מתחיל את האקספורט"}
-        self.assertEqual(v.pick(en, he)[0], "en")
+        self.assertEqual(pick2(en, he)[0], "en")
 
     def test_cli_margin_is_pick_margin(self):
         # upstream bug: --margin defaulted to 0.3 while pick() documented 0.02, so HE won almost every piece
@@ -77,7 +82,7 @@ class T(unittest.TestCase):
         en, drop = v.screen(en, self.PROMPT)
         self.assertEqual(drop["why"], "repeated the --prompt")
         self.assertEqual((en["text"], en["tokens"]), ("", []))
-        self.assertEqual(v.pick(en, he)[0], "he")
+        self.assertEqual(pick2(en, he)[0], "he")
 
     def test_prompt_echo_keeps_real_speech(self):
         # real English speech from the same recording that uses prompt words; must stay
@@ -92,7 +97,7 @@ class T(unittest.TestCase):
         he = v.parse_whisper(fake("כן.", 0.2))
         en, drop = v.screen(en, None)
         self.assertEqual(drop["why"], "looped")
-        self.assertEqual(v.pick(en, he)[0], "he")
+        self.assertEqual(pick2(en, he)[0], "he")
 
     def test_dropped_shown_in_bundle(self):
         pc = [{"start": 0, "end": 4, "chosen": "he", "text": {"he": "אה...", "en": ""},
@@ -109,14 +114,14 @@ class T(unittest.TestCase):
         # real pieces of the same recording where the ivrit model heard nothing: EN -2.17 and -1.15, both invented
         he = v.parse_whisper({"transcription": []})
         for t, p in (("to make it easier for you to use.", 0.11), ("I'm going to go ahead and make a new one.", 0.32)):
-            en, drop = v.lone_english(v.parse_whisper(fake(t, p)), he)
+            en, drop = v.lone_unsure(v.parse_whisper(fake(t, p)), [he])
             self.assertTrue(drop and en["text"] == "", t)
 
     def test_lone_sure_english_and_lone_hebrew_kept(self):
         # real English with HE empty scored -0.84 and -0.34; a lone Hebrew filler is real even when unsure
         he_empty = v.parse_whisper({"transcription": []})
-        self.assertIsNone(v.lone_english(v.parse_whisper(fake("I don't know.", 0.45)), he_empty)[1])
-        self.assertIsNone(v.lone_english(v.parse_whisper(fake("hello there", 0.1)), v.parse_whisper(fake("אה...", 0.2)))[1])
+        self.assertIsNone(v.lone_unsure(v.parse_whisper(fake("I don't know.", 0.45)), [he_empty])[1])
+        self.assertIsNone(v.lone_unsure(v.parse_whisper(fake("hello there", 0.1)), [v.parse_whisper(fake("אה...", 0.2))])[1])
 
     def test_transcript_joins_marked_text(self):
         pc = [{"start": 0, "end": 3, "chosen": "he", "score": -0.2, "text": {"he": "ננסה למשוך את ה-caption", "en": "x"}},
@@ -134,28 +139,71 @@ class T(unittest.TestCase):
                              ("מה? אין לי איך לעשות Perspective.", "What? I don't have to do Perspective?", -0.84, -0.56)):
             en = {"segments": [{"start": 0, "end": 3, "avg_logprob": le}], "text": e}
             he = {"segments": [{"start": 0, "end": 3, "avg_logprob": lh}], "text": h}
-            self.assertEqual(v.pick(en, he)[0], "he", h)
+            self.assertEqual(pick2(en, he)[0], "he", h)
 
     def test_code_switched_in_both_texts_goes_by_score(self):
         # synthetic clip: the English model wrote the mixed line itself, better ("ה-License" vs "ה-HeliSense")
         en = {"segments": [{"start": 0, "end": 3, "avg_logprob": -0.2}], "text": "בוא נפתח את ה-Settings ונבדוק את ה-License"}
         he = {"segments": [{"start": 0, "end": 3, "avg_logprob": -0.5}], "text": "בואו נפתח את ה-Settings ונבדוק את ה-HeliSense"}
-        self.assertEqual(v.pick(en, he)[0], "en")
+        self.assertEqual(pick2(en, he)[0], "en")
 
     def test_english_with_one_hebrew_filler_stays_en(self):
         # real piece (8.5 min recording): "אה, how do they click" vs "How do I click?"; one Hebrew word is not mixed speech
         en = {"segments": [{"start": 0, "end": 3, "avg_logprob": -0.29}], "text": "How do I click?"}
         he = {"segments": [{"start": 0, "end": 3, "avg_logprob": -0.47}], "text": "אה, how do they click"}
-        self.assertEqual(v.pick(en, he)[0], "en")
+        self.assertEqual(pick2(en, he)[0], "en")
 
     def test_lone_english_when_hebrew_is_only_punctuation(self):
         # real piece at 1:08: HE ".", EN "If you have any questions, please post them in the comments below." (-1.07)
-        en, drop = v.lone_english(v.parse_whisper(fake("If you have any questions, please post them", 0.34)), {"text": "."})
+        en, drop = v.lone_unsure(v.parse_whisper(fake("If you have any questions, please post them", 0.34)), [{"text": "."}])
         self.assertTrue(drop)
 
     def test_transcript_strips_bidi_and_leading_punctuation(self):
         pc = [{"start": 0, "end": 2, "chosen": "he", "score": -0.2, "text": {"he": "\u202b. אוקיי, Selected Areas.", "en": ""}}]
         self.assertIn("[00:00] אוקיי, Selected Areas.\n", v.build_transcript(pc))
+
+    def test_three_languages_best_score_and_near_tie_to_first(self):
+        c = {lg: {"segments": [{"start": 0, "end": 3, "avg_logprob": lp}], "text": t}
+             for lg, lp, t in (("es", -0.30, "hola a todos"), ("en", -0.29, "hello everyone"), ("he", -0.9, "שלום לכולם"))}
+        self.assertEqual(v.pick(c, ["es", "en", "he"])[0], "es")  # within the margin of the best: first language wins
+        self.assertEqual(v.pick(c, ["he", "en", "es"])[0], "en")
+
+    def test_code_switched_any_script(self):
+        # Russian speech with English terms, the English model translated it
+        en = {"segments": [{"start": 0, "end": 3, "avg_logprob": -0.3}], "text": "Open the export tab and check the preset"}
+        ru = {"segments": [{"start": 0, "end": 3, "avg_logprob": -0.7}], "text": "Открой export и проверь preset"}
+        self.assertEqual(v.pick({"en": en, "ru": ru}, ["en", "ru"])[0], "ru")
+        self.assertFalse(v.code_switched("hola export preset", "es"))  # Latin-script languages: the score decides
+
+    def test_one_language_never_drops_lone_text(self):
+        # with a single language nobody else listened, so "only it heard words" means nothing
+        self.assertIsNone(v.lone_unsure(v.parse_whisper(fake("so this is the new tab", 0.2)), [])[1])
+
+    def test_models_per_language(self):
+        self.assertEqual(v.model_for("he")[0], "ivrit-turbo.bin")
+        self.assertEqual(v.model_for("he", "large")[0], "ivrit-large.bin")
+        self.assertEqual(v.model_for("he", "generic")[0], "large-v3.bin")
+        self.assertEqual(v.model_for("es")[:2], v.GENERIC)
+        self.assertFalse(v.model_for("es")[2])
+        self.assertEqual(v.model_for("es", "my-spanish.bin")[0], "my-spanish.bin")
+
+    def test_languages_saved_and_edited(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        os.environ["VIDSCRIBE_CONFIG"] = os.path.join(d, "config.json")
+        try:
+            with self.assertRaises(SystemExit) as e:
+                v.main(["x.mov", "--out", d])
+            self.assertIn("no languages set", str(e.exception))  # never guesses: the skill asks the user
+            v.main(["--set-languages", "he, en", "--models-dir", d])
+            v.main(["--set-model", "he=large", "--models-dir", d])
+            v.main(["--set-languages", "he,en,es", "--models-dir", d])
+            self.assertEqual(v.read_config(), {"languages": ["he", "en", "es"], "models": {"he": "large"}})
+            for bad in ("hebrew", "auto,en", ""):
+                with self.assertRaises(SystemExit):
+                    v.parse_langs(bad)
+        finally:
+            del os.environ["VIDSCRIBE_CONFIG"]
 
     def test_raw_newline_in_whisper_json(self):
         # real run: whisper-cli wrote a raw newline inside a Hebrew "text" string; the run died in json.load

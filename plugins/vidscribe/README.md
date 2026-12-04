@@ -6,9 +6,10 @@ to 0.3 and a "Hebrew letters win" rule marked Hebrew translations of English spe
 translates speech in the other language and that a repeat can survive in only one text. 0.4: text a model invents
 in a pause is dropped (a recited `--prompt`, a loop). 0.5: one fluent `transcript.md`; stock video sign-offs and
 unsure English that only the English model heard are dropped; Hebrew mixed with English words is always marked
-(the English model only translates it); a choice of Hebrew model.
+(the English model only translates it); a choice of Hebrew model. 0.6: any languages, not only Hebrew and English:
+the languages spoken are asked once and saved per computer (`--set-languages`), editable at any time.
 
-A Claude Code plugin. It turns a screen recording with Hebrew, English or mixed speech into word-timed text plus screen frames, so Claude knows what was said at each moment and what was on screen. It runs locally with whisper.cpp. Nothing is uploaded.
+A Claude Code plugin. It turns a screen recording with speech in any language, or a mix (such as Hebrew with English terms), into word-timed text plus screen frames, so Claude knows what was said at each moment and what was on screen. It runs locally with whisper.cpp. Nothing is uploaded.
 
 ## Install (Claude Code)
 ```
@@ -18,10 +19,14 @@ A Claude Code plugin. It turns a screen recording with Hebrew, English or mixed 
 Then say: "Use vidscribe on my_recording.mov and tell me what I did." On first use Claude asks before it installs ffmpeg and whisper.cpp (Homebrew) and downloads the two models (about 4.7 GB).
 
 ## How it works
-- Speech is cut at pauses. Each piece runs through two models: an ivrit-ai Hebrew model and Whisper large-v3 (English).
-  Hebrew model: `--he-model turbo` (default, ivrit-ai large-v3 turbo, 1.6 GB) or `--he-model large` (ivrit-ai large-v3,
-  3.1 GB), or `$VIDSCRIBE_HE_MODEL`. Both keep English words inside Hebrew speech in English.
-- The better-scoring text is marked (Hebrew on a near tie). Both texts are always kept, with a time for every word.
+- Languages: set once per computer with `python3 scripts/vidscribe.py --set-languages he,en` (Whisper codes; the first
+  wins a near tie), shown with `--show-config`, changed by running it again. The skill asks you on first use. Saved in
+  `config.json` next to the models (`$VIDSCRIBE_CONFIG` to move it). `--langs` overrides it for one run.
+- Speech is cut at pauses. Each piece runs through one model per language, forced to that language. Hebrew uses an
+  ivrit-ai fine-tune (`--set-model he=turbo`, the default, 1.6 GB, or `he=large`, 3.1 GB); every other language uses
+  Whisper large-v3 (3.1 GB, one file for all). `auto` = one large-v3 pass that detects each piece's language (fallback
+  only: it misdetects short pieces).
+- The best-scoring text is marked (the first language on a near tie). All texts are kept, with a time for every word.
 - `--cpu`: run on CPU only (no GPU/Metal), e.g. when the GPU is busy. Slower.
 - One frame every 5 seconds (`--step`). Repeats the models hear are kept (`--no-keep-stutters` to clean them); Whisper itself smooths most stutters away.
 - Output: `<video>_vidscribe/transcript.md` (what was said, one fluent text, the marked text of each piece joined into
@@ -41,9 +46,10 @@ Adds a line `tone: <label> (<score>)` per speech piece to `bundle.md`, and label
 Upstream tested on Linux with a real Hebrew + English clip. Here, on an Apple M5 Max (Metal): a 61 s synthetic
 clip (macOS voices, Hebrew, English, mixed and stuttered lines) ran in 20 s; Hebrew and English were near-exact, English
 words inside Hebrew came out in Hebrew letters. Real voice, 17.5 min of mixed Hebrew/English: 9.5 min with
-`--he-model large`; of 211 pieces, 0.5's rules removed the 7 invented lines and fixed the 5 pieces where an English
+the Hebrew `large` model; of 211 pieces, 0.5's rules removed the 7 invented lines and fixed the 5 pieces where an English
 translation had been marked over Hebrew speech with English terms. English-only synthetic speech (61 s, three macOS
 voices): 1.9% word errors with either Hebrew model; mixed synthetic: 10.9% turbo, 9.4% large (mostly English words
-written in Hebrew letters).
+written in Hebrew letters). Other languages (synthetic, 0.6): Spanish + English clip 4.3% with `es,en` or `auto`, 21% when
+run as `he,en` (translated, not transcribed); English-only clip 2.6% with `en` alone, about half the time of `he,en`.
 
 Tests: `python3 tests/test_vidscribe.py`. License: MIT.

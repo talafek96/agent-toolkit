@@ -1,6 +1,6 @@
 {
   "name": "vidscribe",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Turn a screen recording with Hebrew, English or mixed speech into word-timed text and screen frames that Claude reads. Local whisper.cpp, two models per speech piece, models once per laptop.",
   "author": { "name": "Tal Afek", "url": "https://github.com/talafek96" },
   "homepage": "https://github.com/talafek96/agent-toolkit",
