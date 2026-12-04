@@ -10,7 +10,13 @@ import shutil
 import subprocess
 import sys
 
-HALLUCINATIONS = re.compile(r"(thank(s| you) for watching|subscribe|subtitles? by|amara\.org|תודה שצפיתם|כתוביות)", re.I)
+# Stock lines Whisper writes over silence or noise: it learned from online videos whose subtitles end this way.
+HALLUCINATIONS = re.compile(r"(thank(s| you) (so much )?for watching|subscribe|subtitles? by|amara\.org|enjoyed (the|this) video"
+                            r"|see you (in the|next)|next video|תודה שצפיתם|כתוביות)", re.I)
+# English text below this score where the Hebrew model heard nothing was invented over a pause in two real recordings
+# (8.5 and 17.5 min): "to make it easier for you to use." -2.17, "I'm going to go ahead and make a new one." -1.15;
+# real English there scored -0.84 and -0.34.
+LONE_EN_FLOOR = -1.0
 
 
 def die(msg):
@@ -43,13 +49,22 @@ def is_loop(text):
 SAME_MARGIN = 0.02
 
 
+def code_switched(text):
+    """2+ Hebrew words and 1+ Latin word: Hebrew speech with English terms, which only the Hebrew model writes as said
+    (the English model translates the Hebrew part). A real 17.5 min recording had five such pieces marked EN by score:
+    "Control או command או שיפט" lost to "Control or Command or Shift"."""
+    t = text or ""
+    return len(re.findall(r"[\u05d0-\u05ea]{2,}", t)) >= 2 and bool(re.search(r"[A-Za-z]{2,}", t))
+
+
 def pick(en, he, margin=SAME_MARGIN):
     """HE wins when its score (mean token log(p) of whisper-cli) is within `margin` of EN (he >= en - margin).
     Each model is forced to its language, so on speech in the other language it translates: the English model turns
     Hebrew into English, and the ivrit model turns English into Hebrew (e.g. "Now I am opening the export tab" ->
     "\u05E2\u05DB\u05E9\u05D9\u05D5 \u05D0\u05E0\u05D9 \u05DE\u05EA\u05D7\u05D9\u05DC \u05D0\u05EA \u05D4\u05D0\u05E7\u05E1\u05E4\u05D5\u05E8\u05D8"). A translation scores worse than a transcript, so the score alone picks the right
     text; the upstream rule "HE wins whenever only it has Hebrew letters", with a 0.3 margin, marked those Hebrew
-    translations of English speech as the better text. A looped or empty text never wins over a real one (`screen`
+    translations of English speech as the better text. Hebrew mixed with English words wins whatever the score
+    (`code_switched`) when EN has no Hebrew, i.e. EN translated it; when EN wrote the Hebrew too, the score decides. A looped or empty text never wins over a real one (`screen`
 empties invented text first, so a pause marks the other model's filler such as "אה..."). Returns (model, why)."""
     le, lh = avg_lp(en), avg_lp(he)
     note = f"logprob en {le:.2f} he {lh:.2f}"
@@ -59,6 +74,8 @@ empties invented text first, so a pause marks the other model's filler such as "
         return "en", note + " (he looped or empty)"
     if en_bad and not he_bad:
         return "he", note + " (en looped or empty)"
+    if code_switched(he.get("text")) and not re.search(r"[\u05d0-\u05ea]", en.get("text") or ""):
+        return "he", note + " (he mixes Hebrew and English words)"
     if lh >= le - margin:
         return "he", note
     return "en", note
@@ -80,10 +97,21 @@ def screen(parsed, prompt):
     bundle treats it as speech. Returns (parsed, dropped) where dropped is {'text', 'why'} or None; the caller keeps
     it in transcript.json so nothing is lost silently."""
     t = parsed.get("text") or ""
-    why = "repeated the --prompt" if prompt_echo(t, prompt) else "looped" if is_loop(t) else None
+    why = ("repeated the --prompt" if prompt_echo(t, prompt) else "looped" if is_loop(t)
+           else "a stock video sign-off Whisper invents" if HALLUCINATIONS.search(t) else None)
     if not why:
         return parsed, None
     return {**parsed, "text": "", "tokens": []}, {"text": t, "why": why}
+
+
+def lone_english(en, he):
+    """Empty EN when only it heard words and it is unsure (score under LONE_EN_FLOOR): the English model fills a pause
+    with tutorial-style filler, while the ivrit model stays silent there. Hebrew alone is kept: its lone text is real
+    filler such as "אה..." even at a low score. Returns (en, dropped) like `screen`."""
+    t = en.get("text") or ""
+    if not t.strip() or re.search(r"\w", he.get("text") or "") or avg_lp(en) >= LONE_EN_FLOOR:
+        return en, None
+    return {**en, "text": "", "tokens": []}, {"text": t, "why": f"only it heard words, unsure ({avg_lp(en):.2f})"}
 
 
 def clean(text, keep_stutters=True):
@@ -249,6 +277,36 @@ def build_bundle(pieces, frames, step, duration, keep=True):
     return "\n".join(L)
 
 
+UNSURE = -1.0
+
+
+def build_transcript(pieces, gap=1.5, longest=40.0):
+    """One fluent text to read: only the marked text of each piece, pieces joined into paragraphs (a new one after a
+    pause of `gap` s or `longest` s of speech), each led by its start time. A piece whose marked text scored under
+    UNSURE ends with (?). The other model's text stays in bundle.md and transcript.json."""
+    L = ["# Transcript", "",
+         "The marked text of each piece, joined. Mixed speech is mostly in the Hebrew text with English words kept;",
+         "(?) = the model was unsure. Check doubtful words against bundle.md (the other text and the frames).", ""]
+    para, t0, last = [], None, None
+    for p in pieces:
+        # whisper-cli puts bidi marks and a stray leading "." or "," on Hebrew pieces (right-to-left punctuation)
+        t = re.sub(r"^[\s.,]+", "", re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", p["text"][p["chosen"]]))
+        if not t:
+            continue
+        if p.get("score", 0) < UNSURE:
+            t += " (?)"
+        if para and (p["start"] - last > gap or p["start"] - t0 > longest):
+            L += [f"[{mmss(t0)}] " + " ".join(para), ""]
+            para = []
+        if not para:
+            t0 = p["start"]
+        para.append(t)
+        last = p["end"]
+    if para:
+        L += [f"[{mmss(t0)}] " + " ".join(para), ""]
+    return "\n".join(L)
+
+
 def default_models_dir():
     """Lasting, findable place (never a cache folder the system may clear): $VIDSCRIBE_MODELS, else the OS app-data folder."""
     if os.environ.get("VIDSCRIBE_MODELS"):
@@ -258,6 +316,19 @@ def default_models_dir():
     return os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "vidscribe", "models")
 
 
+# Hebrew model choices (ivrit-ai fine-tunes of Whisper large-v3; both keep English words inside Hebrew speech).
+HE_MODELS = {
+    "turbo": ("ivrit-turbo.bin", "https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ggml/resolve/main/ggml-model.bin"),
+    "large": ("ivrit-large.bin", "https://huggingface.co/ivrit-ai/whisper-large-v3-ggml/resolve/main/ggml-model.bin"),
+}
+EN_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin"
+
+
+def he_model_file(choice):
+    """'turbo' or 'large' -> its file name; anything else is taken as a file name in the models folder."""
+    return HE_MODELS[choice][0] if choice in HE_MODELS else choice
+
+
 def build_parser():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("video")
@@ -265,7 +336,9 @@ def build_parser():
     ap.add_argument("--keep-stutters", action=argparse.BooleanOptionalAction, default=True, help="do not collapse repeated words (default on)")
     ap.add_argument("--models-dir", default=default_models_dir(), help="folder with the two model files (default: $VIDSCRIBE_MODELS, else a lasting app-data folder: macOS ~/Library/Application Support/vidscribe/models, Linux ~/.local/share/vidscribe/models)")
     ap.add_argument("--cpu", action="store_true", help="CPU only: no GPU/Metal for whisper.cpp (-ng) or the emotion model")
-    ap.add_argument("--he-model", default="ivrit-turbo.bin")
+    ap.add_argument("--he-model", default=os.environ.get("VIDSCRIBE_HE_MODEL", "turbo"),
+                    help="Hebrew model: turbo (1.6 GB, faster) or large (3.1 GB, slower), or a file name in the models folder"
+                         " (default: $VIDSCRIBE_HE_MODEL, else turbo)")
     ap.add_argument("--en-model", default="large-v3.bin")
     ap.add_argument("--whisper-bin")
     ap.add_argument("--out", help="output folder (default: <video name>_vidscribe next to the video)")
@@ -283,10 +356,11 @@ def main(argv=None):
         die("ffmpeg not found. Run: brew install ffmpeg")
     wb = find_whisper(a.whisper_bin)
     emo = load_emotion(a.models_dir, cpu=a.cpu) if a.emotion else None
-    mh, me = os.path.join(a.models_dir, a.he_model), os.path.join(a.models_dir, a.en_model)
+    mh, me = os.path.join(a.models_dir, he_model_file(a.he_model)), os.path.join(a.models_dir, a.en_model)
+    urls = {mh: HE_MODELS.get(a.he_model, (None, None))[1], me: EN_URL if a.en_model == "large-v3.bin" else None}
     for m in (mh, me):
         if not os.path.isfile(m):
-            die(f"model file missing: {m}. See README.md step 'download the models'.")
+            die(f"model file missing: {m}." + (f" Download: curl -L -o '{m}' {urls[m]}" if urls[m] else " See README.md."))
     out = a.out or os.path.splitext(a.video)[0] + "_vidscribe"
     os.makedirs(os.path.join(out, "pieces"), exist_ok=True)
     os.makedirs(os.path.join(out, "frames"), exist_ok=True)
@@ -304,8 +378,10 @@ def main(argv=None):
         he = parse_whisper(transcribe(wb, mh, "he", pw, pw[:-4] + "_he", a.prompt, a.cpu), s)
         en, en_drop = screen(en, a.prompt)
         he, he_drop = screen(he, a.prompt)
+        if not en_drop:
+            en, en_drop = lone_english(en, he)
         ch, why = pick(en, he, a.margin)
-        pieces.append({"start": s, "end": e, "chosen": ch, "why": why,
+        pieces.append({"start": s, "end": e, "chosen": ch, "why": why, "score": round(avg_lp(en if ch == "en" else he), 3),
                        "text": {"en": clean(en["text"], a.keep_stutters), "he": clean(he["text"], a.keep_stutters)},
                        "tokens": {"en": en["tokens"], "he": he["tokens"]}})
         dropped = {k: v for k, v in (("en", en_drop), ("he", he_drop)) if v}
@@ -320,9 +396,11 @@ def main(argv=None):
     frames = sorted(os.path.join("frames", f) for f in os.listdir(os.path.join(out, "frames")) if f.endswith(".jpg"))
     with open(os.path.join(out, "bundle.md"), "w", encoding="utf-8") as f:
         f.write(build_bundle(pieces, frames, a.step, dur, a.keep_stutters))
+    with open(os.path.join(out, "transcript.md"), "w", encoding="utf-8") as f:
+        f.write(build_transcript(pieces))
     with open(os.path.join(out, "transcript.json"), "w", encoding="utf-8") as f:
         json.dump({"video": os.path.basename(a.video), "duration": dur, "step": a.step, "keep_stutters": a.keep_stutters, "pieces": pieces}, f, ensure_ascii=False, indent=1)
-    print(f"done: {os.path.join(out, 'bundle.md')}")
+    print(f"done: {os.path.join(out, 'transcript.md')} (read first) and {os.path.join(out, 'bundle.md')}")
 
 
 if __name__ == "__main__":

@@ -99,6 +99,64 @@ class T(unittest.TestCase):
                "dropped": {"en": {"text": "In the card, bars, edge, overlay, layer", "why": "repeated the --prompt"}}}]
         self.assertIn("dropped [EN]: repeated the --prompt, not speech", v.build_bundle(pc, ["f1"], 5, 5))
 
+    def test_stock_signoff_dropped(self):
+        # real piece at 6:58 of a 17.5 min recording: EN wrote a YouTube outro over "בכלל גם"
+        en, drop = v.screen(v.parse_whisper(fake("I hope you enjoyed the video, and I will see you in the next one.", 0.3)), None)
+        self.assertEqual(drop["why"], "a stock video sign-off Whisper invents")
+        self.assertEqual(en["text"], "")
+
+    def test_lone_unsure_english_dropped(self):
+        # real pieces of the same recording where the ivrit model heard nothing: EN -2.17 and -1.15, both invented
+        he = v.parse_whisper({"transcription": []})
+        for t, p in (("to make it easier for you to use.", 0.11), ("I'm going to go ahead and make a new one.", 0.32)):
+            en, drop = v.lone_english(v.parse_whisper(fake(t, p)), he)
+            self.assertTrue(drop and en["text"] == "", t)
+
+    def test_lone_sure_english_and_lone_hebrew_kept(self):
+        # real English with HE empty scored -0.84 and -0.34; a lone Hebrew filler is real even when unsure
+        he_empty = v.parse_whisper({"transcription": []})
+        self.assertIsNone(v.lone_english(v.parse_whisper(fake("I don't know.", 0.45)), he_empty)[1])
+        self.assertIsNone(v.lone_english(v.parse_whisper(fake("hello there", 0.1)), v.parse_whisper(fake("אה...", 0.2)))[1])
+
+    def test_transcript_joins_marked_text(self):
+        pc = [{"start": 0, "end": 3, "chosen": "he", "score": -0.2, "text": {"he": "ננסה למשוך את ה-caption", "en": "x"}},
+              {"start": 3.2, "end": 5, "chosen": "he", "score": -0.3, "text": {"he": "bar", "en": "the caption bar"}},
+              {"start": 5, "end": 6, "chosen": "en", "score": -0.4, "text": {"he": "", "en": ""}},
+              {"start": 9, "end": 11, "chosen": "en", "score": -1.3, "text": {"he": "x", "en": "Free Transform tool"}}]
+        md = v.build_transcript(pc)
+        self.assertIn("[00:00] ננסה למשוך את ה-caption bar\n", md)
+        self.assertIn("[00:09] Free Transform tool (?)", md)
+        self.assertNotIn("the caption bar", md)
+
+    def test_code_switched_hebrew_wins(self):
+        # real pieces (17.5 min recording): EN scored better with a translation of Hebrew speech holding English terms
+        for h, e, lh, le in (("Control או command או שיפט", "Control or Command or Shift", -0.74, -0.39),
+                             ("מה? אין לי איך לעשות Perspective.", "What? I don't have to do Perspective?", -0.84, -0.56)):
+            en = {"segments": [{"start": 0, "end": 3, "avg_logprob": le}], "text": e}
+            he = {"segments": [{"start": 0, "end": 3, "avg_logprob": lh}], "text": h}
+            self.assertEqual(v.pick(en, he)[0], "he", h)
+
+    def test_code_switched_in_both_texts_goes_by_score(self):
+        # synthetic clip: the English model wrote the mixed line itself, better ("ה-License" vs "ה-HeliSense")
+        en = {"segments": [{"start": 0, "end": 3, "avg_logprob": -0.2}], "text": "בוא נפתח את ה-Settings ונבדוק את ה-License"}
+        he = {"segments": [{"start": 0, "end": 3, "avg_logprob": -0.5}], "text": "בואו נפתח את ה-Settings ונבדוק את ה-HeliSense"}
+        self.assertEqual(v.pick(en, he)[0], "en")
+
+    def test_english_with_one_hebrew_filler_stays_en(self):
+        # real piece (8.5 min recording): "אה, how do they click" vs "How do I click?"; one Hebrew word is not mixed speech
+        en = {"segments": [{"start": 0, "end": 3, "avg_logprob": -0.29}], "text": "How do I click?"}
+        he = {"segments": [{"start": 0, "end": 3, "avg_logprob": -0.47}], "text": "אה, how do they click"}
+        self.assertEqual(v.pick(en, he)[0], "en")
+
+    def test_lone_english_when_hebrew_is_only_punctuation(self):
+        # real piece at 1:08: HE ".", EN "If you have any questions, please post them in the comments below." (-1.07)
+        en, drop = v.lone_english(v.parse_whisper(fake("If you have any questions, please post them", 0.34)), {"text": "."})
+        self.assertTrue(drop)
+
+    def test_transcript_strips_bidi_and_leading_punctuation(self):
+        pc = [{"start": 0, "end": 2, "chosen": "he", "score": -0.2, "text": {"he": "\u202b. אוקיי, Selected Areas.", "en": ""}}]
+        self.assertIn("[00:00] אוקיי, Selected Areas.\n", v.build_transcript(pc))
+
     def test_raw_newline_in_whisper_json(self):
         # real run: whisper-cli wrote a raw newline inside a Hebrew "text" string; the run died in json.load
         import tempfile

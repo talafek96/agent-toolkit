@@ -3,7 +3,10 @@
 Fork of [YoraiLeviAIAgentBot/vidscribe](https://github.com/YoraiLeviAIAgentBot/vidscribe) at `b3db104` (MIT, its
 licence kept in `LICENSE`). Changed here: the marked text is now the better-scoring one (upstream's `--margin` defaulted
 to 0.3 and a "Hebrew letters win" rule marked Hebrew translations of English speech); the skill warns that each model
-translates speech in the other language and that a repeat can survive in only one text.
+translates speech in the other language and that a repeat can survive in only one text. 0.4: text a model invents
+in a pause is dropped (a recited `--prompt`, a loop). 0.5: one fluent `transcript.md`; stock video sign-offs and
+unsure English that only the English model heard are dropped; Hebrew mixed with English words is always marked
+(the English model only translates it); a choice of Hebrew model.
 
 A Claude Code plugin. It turns a screen recording with Hebrew, English or mixed speech into word-timed text plus screen frames, so Claude knows what was said at each moment and what was on screen. It runs locally with whisper.cpp. Nothing is uploaded.
 
@@ -15,11 +18,15 @@ A Claude Code plugin. It turns a screen recording with Hebrew, English or mixed 
 Then say: "Use vidscribe on my_recording.mov and tell me what I did." On first use Claude asks before it installs ffmpeg and whisper.cpp (Homebrew) and downloads the two models (about 4.7 GB).
 
 ## How it works
-- Speech is cut at pauses. Each piece runs through two models: ivrit-ai Whisper large-v3 turbo (Hebrew) and Whisper large-v3 (English).
+- Speech is cut at pauses. Each piece runs through two models: an ivrit-ai Hebrew model and Whisper large-v3 (English).
+  Hebrew model: `--he-model turbo` (default, ivrit-ai large-v3 turbo, 1.6 GB) or `--he-model large` (ivrit-ai large-v3,
+  3.1 GB), or `$VIDSCRIBE_HE_MODEL`. Both keep English words inside Hebrew speech in English.
 - The better-scoring text is marked (Hebrew on a near tie). Both texts are always kept, with a time for every word.
 - `--cpu`: run on CPU only (no GPU/Metal), e.g. when the GPU is busy. Slower.
 - One frame every 5 seconds (`--step`). Repeats the models hear are kept (`--no-keep-stutters` to clean them); Whisper itself smooths most stutters away.
-- Output: `<video>_vidscribe/bundle.md` (each frame with the words said in that window), `transcript.json`, `frames/`.
+- Output: `<video>_vidscribe/transcript.md` (what was said, one fluent text, the marked text of each piece joined into
+  timed paragraphs, `(?)` where unsure), `bundle.md` (each frame with both texts of that window), `transcript.json`
+  (every word with its time and score, and what was dropped and why), `frames/`.
 
 ## Optional: voice tone (`--emotion`)
 Adds a line `tone: <label> (<score>)` per speech piece to `bundle.md`, and label, score and top 3 to `transcript.json`. Local, nothing uploaded.
@@ -33,6 +40,10 @@ Adds a line `tone: <label> (<score>)` per speech piece to `bundle.md`, and label
 ## Status
 Upstream tested on Linux with a real Hebrew + English clip. Here, on an Apple M5 Max (Metal): a 61 s synthetic
 clip (macOS voices, Hebrew, English, mixed and stuttered lines) ran in 20 s; Hebrew and English were near-exact, English
-words inside Hebrew came out in Hebrew letters. Not yet measured on a real voice. Check the text by ear on your first recording.
+words inside Hebrew came out in Hebrew letters. Real voice, 17.5 min of mixed Hebrew/English: 9.5 min with
+`--he-model large`; of 211 pieces, 0.5's rules removed the 7 invented lines and fixed the 5 pieces where an English
+translation had been marked over Hebrew speech with English terms. English-only synthetic speech (61 s, three macOS
+voices): 1.9% word errors with either Hebrew model; mixed synthetic: 10.9% turbo, 9.4% large (mostly English words
+written in Hebrew letters).
 
 Tests: `python3 tests/test_vidscribe.py`. License: MIT.
