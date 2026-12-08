@@ -20,7 +20,7 @@
     "total_input_tokens": 50000,
     "total_output_tokens": 12000,
     "context_window_size": 200000,
-    "used_percentage": 31
+    "used_percentage": 25
   },
   "rate_limits": {
     "five_hour": { "used_percentage": 40, "resets_at": 4102444800 },
