@@ -15,7 +15,9 @@ layout uses ``transcript_below`` on the billing line instead), model, agent,
 thinking (shows the ``effort.level`` in parens when present — e.g.
 ``thinking (high) ✓`` — and ``fast`` when ``fast_mode`` is on), tokens,
 context_pct (``used/total (pct%)`` with ``K``/``M``-suffixed counts when
-size is present), exceeds_200k, added_dirs, project_dir
+size is present, plus ``· compacts at N (pct%)`` when the auto-compact window is below
+the model's — exact from ``CLAUDE_CODE_AUTO_COMPACT_WINDOW``, else ``~N`` derived from the
+payload), exceeds_200k, added_dirs, project_dir
 (``[branch↑·n↓·m <bash-git-prompt status>] path``), cwd_or_worktree
 (``[cwd branch↑·n↓·m <status>] path``; optional ``[worktree]``), output_style.
 The git status mirrors bash-git-prompt: ``●``staged ``✖``conflicts ``✚``changed
@@ -721,34 +723,86 @@ def _fmt_tokens_km(n: int) -> str:
     return f"{s}M"
 
 
+def _auto_compact_window() -> int | None:
+    """Claude Code's ``CLAUDE_CODE_AUTO_COMPACT_WINDOW`` (tokens), when set and valid.
+
+    Only one of the ways to set the window (also ``/autocompact``, ``autoCompactWindow`` /
+    ``modelSettings`` in any settings scope, ``--autocompact``), but the one that wins over
+    all the others, and the only one that gives an exact figure here: the payload has no
+    field for the window, so otherwise it is derived — see ``seg_context_pct``.
+    """
+    raw = os.environ.get("CLAUDE_CODE_AUTO_COMPACT_WINDOW", "").strip()
+    try:
+        n = int(raw)
+    except ValueError:
+        return None
+    return n if n > 0 else None
+
+
+def _as_int(v: Any) -> int | None:
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return None
+
+
+# Below this used_percentage the window derived from it is too coarse to show: an integer
+# percentage is off by up to ±0.5 points, which at 10% is ±5% of the window.
+_DERIVE_WINDOW_MIN_PCT = 10.0
+
+
 def seg_context_pct(d: dict[str, Any], uc: bool) -> str | None:
+    """``used/model-window (pct%)``, plus ``· compacts at N (pct%)`` when compaction comes first.
+
+    ``total_input_tokens`` is the exact count ``/context`` shows. ``used_percentage`` is,
+    since Claude Code 2.1.336, relative to the auto-compact window however that was set
+    (env, ``/autocompact``, settings, CLI flag) and to the model's window before that or
+    when auto-compact is off. So the window is ``tokens * 100 / pct``: exact from the env
+    var when it is set, otherwise derived and shown as ``~N``, and only from 10% on.
+    """
     cw = _context_window(d)
     pct = cw.get("used_percentage")
-    size = cw.get("context_window_size")
     if pct is None:
         return None
     try:
         pf = float(pct)
     except (TypeError, ValueError):
-        chunk = f"{pct}%"
-        return pct_colored(uc, None, chunk)
+        return pct_colored(uc, None, f"{pct}%")
 
-    pct_disp = int(round(pf))
-    sz: int | None = None
-    if size is not None:
-        try:
-            sz = int(float(size))
-        except (TypeError, ValueError):
-            sz = None
+    sz = _as_int(cw.get("context_window_size"))
+    if sz is None or sz <= 0:
+        return pct_colored(uc, pf, f"{int(round(pf))}%")
 
-    if sz is not None:
-        used = int(round(pf / 100.0 * float(sz)))
-        used = max(0, min(used, sz))
-        chunk = f"{_fmt_tokens_km(used)}/{_fmt_tokens_km(sz)} ({pct_disp}%)"
+    tokens = _as_int(cw.get("total_input_tokens"))
+    ac_env = _auto_compact_window()
+    ac: int | None = ac_env if ac_env is not None and ac_env < sz else None
+    approx = False
+
+    if tokens is not None and tokens > 0:
+        used = tokens
+        if ac is None and pf >= _DERIVE_WINDOW_MIN_PCT:
+            est = used * 100.0 / pf
+            # Within rounding of the model's window: no earlier compaction to show.
+            if est < 0.9 * sz:
+                ac = int(round(est / 10_000.0)) * 10_000
+                approx = True
     else:
-        chunk = f"{pct_disp}%"
+        # No token count (an older build, or before the first response): fall back to the
+        # percentage, against the env window if one is set, else the model's.
+        used = int(round(pf / 100.0 * float(ac if ac is not None else sz)))
+    used = max(0, min(used, sz))
 
-    return pct_colored(uc, pf, chunk)
+    model_pct = used * 100.0 / sz
+    chunk = f"{_fmt_tokens_km(used)}/{_fmt_tokens_km(sz)} ({int(round(model_pct))}%)"
+    colour_pct = model_pct
+    if ac is not None:
+        # Compaction comes before the model's window is full: show how near it is, and
+        # colour by that, since it is the limit the session actually hits.
+        ac_pct = pf if approx else used * 100.0 / ac
+        mark = "~" if approx else ""
+        chunk += f" · compacts at {mark}{_fmt_tokens_km(ac)} ({int(round(ac_pct))}%)"
+        colour_pct = ac_pct
+    return pct_colored(uc, colour_pct, chunk)
 
 
 def seg_exceeds_200k(d: dict[str, Any], uc: bool) -> str | None:
