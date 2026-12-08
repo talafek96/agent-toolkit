@@ -15,7 +15,8 @@ layout uses ``transcript_below`` on the billing line instead), model, agent,
 thinking (shows the ``effort.level`` in parens when present — e.g.
 ``thinking (high) ✓`` — and ``fast`` when ``fast_mode`` is on), tokens,
 context_pct (``used/total (pct%)`` with ``K``/``M``-suffixed counts when
-size is present), exceeds_200k, added_dirs, project_dir
+size is present, plus ``· compacts at N (pct%)`` when ``CLAUDE_CODE_AUTO_COMPACT_WINDOW``
+is set below the window), exceeds_200k, added_dirs, project_dir
 (``[branch↑·n↓·m <bash-git-prompt status>] path``), cwd_or_worktree
 (``[cwd branch↑·n↓·m <status>] path``; optional ``[worktree]``), output_style.
 The git status mirrors bash-git-prompt: ``●``staged ``✖``conflicts ``✚``changed
@@ -721,6 +722,20 @@ def _fmt_tokens_km(n: int) -> str:
     return f"{s}M"
 
 
+def _auto_compact_window() -> int | None:
+    """Claude Code's ``CLAUDE_CODE_AUTO_COMPACT_WINDOW`` (tokens), when set and valid.
+
+    The statusLine payload carries the model's window, not the point where Claude Code
+    compacts; this env var (inherited from the session, e.g. set by a launcher) is that point.
+    """
+    raw = os.environ.get("CLAUDE_CODE_AUTO_COMPACT_WINDOW", "").strip()
+    try:
+        n = int(raw)
+    except ValueError:
+        return None
+    return n if n > 0 else None
+
+
 def seg_context_pct(d: dict[str, Any], uc: bool) -> str | None:
     cw = _context_window(d)
     pct = cw.get("used_percentage")
@@ -742,9 +757,19 @@ def seg_context_pct(d: dict[str, Any], uc: bool) -> str | None:
             sz = None
 
     if sz is not None:
-        used = int(round(pf / 100.0 * float(sz)))
+        # With an auto-compact window set, Claude Code reports used_percentage against that
+        # window (as /context does), not against the model's: 16% of a 300K window is 48K
+        # tokens, not 16% of 1M = 160K. Scale by the window the percentage is relative to.
+        ac = _auto_compact_window()
+        compacting = ac is not None and ac < sz
+        base = ac if compacting else sz
+        used = int(round(pf / 100.0 * float(base)))
         used = max(0, min(used, sz))
-        chunk = f"{_fmt_tokens_km(used)}/{_fmt_tokens_km(sz)} ({pct_disp}%)"
+        chunk = f"{_fmt_tokens_km(used)}/{_fmt_tokens_km(sz)} ({int(round(used * 100.0 / sz))}%)"
+        # Compaction comes before the model's window is full: show how near it is, and colour
+        # by that, since it is the limit the session actually hits.
+        if compacting:
+            chunk += f" · compacts at {_fmt_tokens_km(ac)} ({pct_disp}%)"
     else:
         chunk = f"{pct_disp}%"
 

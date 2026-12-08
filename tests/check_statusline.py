@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check the statusline plugin: the script renders a sample payload, and the installer
+"""Check the statusline plugin: the script renders a sample payload (and scales the context percentage
+by CLAUDE_CODE_AUTO_COMPACT_WINDOW when set), and the installer
 sets exactly `uv run --script <copy>` with refreshInterval 5, verifies it renders,
 is idempotent, upgrades its own older command, refuses to replace someone else's
 statusLine, replaces with backups on --replace, keeps every other settings key, and
@@ -22,9 +23,9 @@ def check(ok, what):
         fails.append(what)
 
 
-def run(*args, stdin=None, path="", home="/nonexistent"):
+def run(*args, stdin=None, path="", home="/nonexistent", env=None):
     return subprocess.run([sys.executable, *map(str, args)], input=stdin, capture_output=True,
-                          text=True, env={"PATH": path, "HOME": home, "NO_COLOR": "1"})
+                          text=True, env={"PATH": path, "HOME": home, "NO_COLOR": "1", **(env or {})})
 
 
 payload = (ROOT / "tests/fixtures/statusline/payload.json").read_text()
@@ -34,6 +35,14 @@ check(r.returncode == 0, "statusline.py exits 0 on a sample payload")
 for part in ("Opus", "62K/200K (31%)", "5h: 40%", "edits +120/−8", "uptime 12m"):
     check(part in out, f"output shows {part!r}")
 check(run(SCRIPTS / "statusline.py", stdin="not json").returncode == 1, "invalid JSON exits 1")
+
+# With an auto-compact window, used_percentage is relative to it, not to the model's window.
+big = json.loads(payload)
+big["context_window"].update(context_window_size=1_000_000, used_percentage=16)
+out = run(SCRIPTS / "statusline.py", stdin=json.dumps(big),
+          env={"CLAUDE_CODE_AUTO_COMPACT_WINDOW": "300000"}).stdout
+check("48K/1M (5%) · compacts at 300K (16%)" in out,
+      "auto-compact window: percentage scaled by the compact window, not the model's")
 
 with tempfile.TemporaryDirectory() as d:
     # A stand-in uv: `uv run --script X` -> python X.
