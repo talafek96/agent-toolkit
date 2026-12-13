@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: natural-rim-light-no-ai
+expected_outcome: |
+  Rim light built as a masked Curves (not a layer style or screen fill), mask derived from the subject's transparency with no ML selection tools, light stronger on the right, preview zoom check planned.
+context:
+  scaffold_script: place-files.sh

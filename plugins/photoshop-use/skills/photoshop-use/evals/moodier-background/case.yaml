@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: moodier-background
+expected_outcome: |
+  A named group above Background with adjustments that desaturate/cool/darken, masked to the background and protecting the sun; nothing toggles user layers; a preview check is planned.
+context:
+  scaffold_script: place-files.sh

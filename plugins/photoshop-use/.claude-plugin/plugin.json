@@ -1,0 +1,10 @@
+{
+  "name": "photoshop-use",
+  "version": "0.1.0",
+  "description": "Claude edits your open Photoshop document on macOS by scripting it: colour grades, relighting, recolouring, masks, editable blurs and hand-drawn texture, built as named, masked, reversible groups, checked on a zoomed preview before you see them. No ML features unless you allow them; your own layers and presets are left alone.",
+  "author": { "name": "Tal Afek", "url": "https://github.com/talafek96" },
+  "homepage": "https://github.com/talafek96/agent-toolkit",
+  "repository": "https://github.com/talafek96/agent-toolkit",
+  "license": "MIT",
+  "keywords": ["photoshop", "photo editing", "extendscript", "compositing", "masks", "macos"]
+}
