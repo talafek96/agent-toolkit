@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: editable-blur-and-warm-subject
+expected_outcome: |
+  Stray hairs converted to a smart object before Gaussian Blur; warming Photo Filter in a group masked to the Subject; existing clipped Curves 1 and Hue/Saturation 1 stay clipped; nothing hidden/shown on user layers.
+context:
+  scaffold_script: place-files.sh

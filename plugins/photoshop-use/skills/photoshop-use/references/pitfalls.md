@@ -1,0 +1,63 @@
+# Pitfalls (each one cost a real session time)
+
+**Running scripts**
+- `Error 1302: No such element` on `app.activeDocument` → no document is open. Open the file
+  (`app.open(new File(path))`) rather than guessing which one the user means.
+- `Error 48: File or folder does not exist` on an include → `#include "lib.jsx"` is resolved relative
+  to Photoshop, not your folder. Use `//@include "/absolute/path/ps.jsx"`.
+- `General Photoshop error ... may not be available in this version` is the wrapper around almost any
+  script error; the useful part is the line after it (`- Error NNNN: ... Line: N`).
+- `The command "Get" is not currently available` (or "Make") on every script, even a trivial one, with
+  no dialog open: Photoshop is in the background and refusing commands. `run.sh` activates it and retries
+  once. If it still fails, a dialog or an active tool (text, transform) really is open; ask the user.
+  (The same message from ONE specific `mkAdj` call instead means a wrong type id, e.g. `PhtF`.)
+- A PNG's size read back in Photoshop can be off by a fraction of a pixel; compare sizes rounded.
+- Long operations (open, save of a 500 MB TIFF, big smart-object edits) can take minutes; give the
+  shell command a long timeout instead of re-running it.
+- The user may be clicking in Photoshop while you work. Keep scripts short and self-contained, select
+  layers by id/name inside the script, and never assume the active layer is what you left.
+
+**Units and geometry**
+- `ps.jsx` sets ruler units to pixels, but **path point coordinates are in points**:
+  multiply pixels by `72 / d.resolution` (`px2pt`). Strokes built in pixels land in the wrong place or
+  paint nothing at 300 ppi.
+- A PNG you import must be exactly the document's pixel size; duplicating a layer between documents
+  keeps its pixel position, so a smaller PNG ends up offset.
+
+**Layers**
+- `layer.duplicate()`, the `Ungr` action, moving layers, and setting `grouped=false` near clipped layers
+  can silently **unclip the user's clipped adjustment layers**. Snapshot with `clipSnapshot()` and
+  restore with `clipRestore()` every time.
+- A new layer created directly above a layer that has clipped layers on it is inserted *into* that
+  clipping chain and comes out clipped too (seen: a Color fill meant for the whole subject clipped to
+  it). If that's not what you want, set `d.activeLayer.grouped=false` on YOUR new layer only, or
+  create it above the top of the chain.
+- `mkAdj` puts the new layer above the active layer. To land inside a group, select a layer inside it;
+  for an empty group use `mkAdjInGroup` (adds and removes a throwaway layer).
+- `DocumentFill.BLACK` doesn't exist; create with `TRANSPARENT` (or WHITE) and fill.
+- Minimum/Maximum (and most filters) on a layer that is mostly transparent don't grow or shrink the
+  shape the way you'd expect. Export the alpha (`exportAlpha`) and do the morphology in Python.
+- Gaussian Blur on a pixel layer is permanent. Convert to a smart object first so the blur is a smart
+  filter the user can re-open and change.
+
+**Looks that read as fake (seen, rejected)**
+- Inner Glow / Outer Glow / Stroke styles as a rim light on a cut-out: a bright outline, stripes,
+  "almost blonde" hair. Use a Curves layer through a rim-band mask instead.
+- Screen-mode colour fills for "dreamy light": a flat haze over hair and sky. Use masked Curves.
+- Recolour masks that reach skin, neck, ears, clothing or a prop in front of the hair: always check
+  zoomed at the boundaries, and keep a margin where hair meets a hard object, without cutting the hair
+  that shows *through* a transparent object.
+- Colour corrections pushed past the target: removing yellow can turn skin lilac; adding blue to an
+  orange background makes it purple (add a little green with it). Measure, then go half as far as the
+  first instinct.
+- Brightening a sky that is already bright. Darkening and desaturating around a light source almost
+  always reads better than lifting the light.
+
+**Presets and settings**
+- Photoshop writes brush presets to `~/Library/Preferences/Adobe Photoshop <year> Settings/Brushes.psp`
+  only **when it quits**. Deleting brushes by script can't be cleanly undone while it runs. Before any
+  preset change: copy `Brushes.psp` (and `MRUBrushes.psp`) aside; to restore, the user quits
+  Photoshop, you copy the backup back, then relaunch. Better: don't change presets at all.
+- Selecting a brush by a non-ASCII (e.g. Korean) preset name from a script can fail and an index-based
+  fallback picks the wrong brush. If you need a specific look, draw it in Python and import it.
+

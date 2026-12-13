@@ -10,6 +10,7 @@ Plugins for making a repo work well with coding agents. Installable as a
 | `orchestrate` | `orchestrate` | Lead a feature as the senior engineer: understand the design, brief cheaper subagents with how / what / why, review every deliverable against the design, and report at checkpoints. Raises to you only what truly needs you. Start it with `/orchestrate <feature or spec>`. |
 | `statusline` | `setup` (started by hand) | A four-row status line: session and tasks; project, branch and git status; model, thinking and context used; cost estimate, time, edits and rate limits, then the transcript path. Plugins can't set a status line themselves, so `/statusline:setup` copies the script next to your settings and points `statusLine` at the copy. It asks before replacing a status line you already have. Run it again after an update to get the new version. Personal: install it at **user** scope. |
 | `vidscribe` | `vidscribe` | Lets Claude "watch" a screen recording: speech in any language, or a mix such as Hebrew with English terms, becomes one fluent word-timed transcript from local whisper.cpp models (one per language you speak, asked once and editable), next to a frame every few seconds. Nothing is uploaded. Needs `ffmpeg` and `whisper-cpp`, and the models for your languages (1.6-3.1 GB each) downloaded once per laptop into `~/Library/Application Support/vidscribe/models` (Linux `~/.local/share/vidscribe/models`). A fork of [YoraiLeviAIAgentBot/vidscribe](https://github.com/YoraiLeviAIAgentBot/vidscribe) (MIT). |
+| `photoshop-use` | `photoshop-use` | Claude edits the document you have open in Photoshop (macOS) by scripting it: colour grades, relighting, recolouring, masks, editable blurs, hand-drawn texture. Everything is named, masked, reversible adjustment groups, checked on a zoomed preview before you see it. Masks are built without ML features unless you allow them (safe for no-AI contests); your own layers, clipping and presets are left alone. Needs Python 3 with Pillow. |
 
 ## Install
 
@@ -22,6 +23,7 @@ In Claude Code:
 /plugin install orchestrate@agent-toolkit
 /plugin install statusline@agent-toolkit   # user scope, then /statusline:setup
 /plugin install vidscribe@agent-toolkit
+/plugin install photoshop-use@agent-toolkit
 ```
 
 When asked for the scope, choose **project** to give the whole team the plugins: they're

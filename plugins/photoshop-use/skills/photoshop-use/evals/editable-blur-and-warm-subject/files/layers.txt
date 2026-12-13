@@ -1,0 +1,12 @@
+portrait-composite.tif 4000x6000 px, 300 ppi, RGB, EIGHT bit
+0: Noise [NORMAL, OVERLAY, 75%]
+1: Embers [group, PASSTHROUGH, 100%]
+   0: Ember particles [NORMAL, SCREEN, 100%]
+2: Subject [group, PASSTHROUGH, 100%]
+   0: Curves 1 [CURVES, clipped, NORMAL, 100%]
+   1: Hue/Saturation 1 [HUESATURATION, clipped, NORMAL, 100%]
+   2: Subject [SMARTOBJECT, NORMAL, 100%]
+   3: Stray hairs [NORMAL, NORMAL, 100%]
+3: Sky - old [SMARTOBJECT, NORMAL, 100%, HIDDEN]
+4: Background [SMARTOBJECT, NORMAL, 100%]
+5: Layer 0 [NORMAL, NORMAL, 100%]
