@@ -44,6 +44,11 @@
   create it above the top of the chain.
 - `mkAdj` puts the new layer above the active layer. To land inside a group, select a layer inside it;
   for an empty group use `mkAdjInGroup` (adds and removes a throwaway layer).
+- **Moving a group to sit next to another group** (both inside a parent): `move(sibling, PLACEAFTER)` on the
+  last sibling moves it OUT of the parent, one level up; an Action Manager `move` to `itemIndex - 1` of the
+  sibling's lowest layer puts it INSIDE that sibling (the hidden group-end marker sits there). What works:
+  `group.move(siblingGroup, ElementPlacement.PLACEBEFORE)`, then reorder siblings with PLACEBEFORE only.
+  To put a group INTO an empty parent, `move(parent, ElementPlacement.INSIDE)`. Check with a layer listing.
 - `DocumentFill.BLACK` doesn't exist; create with `TRANSPARENT` (or WHITE) and fill.
 - Minimum/Maximum (and most filters) on a layer that is mostly transparent don't grow or shrink the
   shape the way you'd expect. Export the alpha (`exportAlpha`) and do the morphology in Python.
