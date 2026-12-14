@@ -52,6 +52,9 @@
   in every image layer of the object first, add its clipped adjustments last, then read the layer list and
   check every adjustment meant for one object says `clipped`. `clipRestore` only protects layers that existed
   before the script.
+- **Replace Contents on a smart object** with a file of a different pixel size rescales it to the old bounds, so
+  the new content lands at the wrong size and place. Keep replacement files the exact size of the original (pad
+  with transparency), or delete and rebuild the layer, then re-add its clipped adjustments (they go last).
 - `mkAdj` puts the new layer above the active layer. To land inside a group, select a layer inside it;
   for an empty group use `mkAdjInGroup` (adds and removes a throwaway layer).
 - **Moving a group to sit next to another group** (both inside a parent): `move(sibling, PLACEAFTER)` on the
