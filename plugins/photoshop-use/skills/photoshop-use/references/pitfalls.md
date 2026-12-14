@@ -60,6 +60,10 @@
   with transparency), or delete and rebuild the layer, then re-add its clipped adjustments (they go last).
 - **Masking a layer that has clipped adjustments above it** (delete + make a mask) unclipped them all, and the
   unmasked ones graded the whole photo. `maskFromSel`, `revealAll` and `deleteMask` now restore that clipping chain.
+- **Running a filter on a layer mask** (Clouds, Blur, Noise) from a script fails with a general error (8800/8194) if
+  the layer or its pixels are targeted. Target the mask first: Action Manager `slct` on `Chnl`/`Msk ` with
+  `MkVs=false`, then `executeAction(c("Clds"), undefined, DialogModes.NO)` (no descriptor for Clouds; Difference
+  Clouds is `DfrC`). The layer must be visible, or Photoshop refuses ("cannot apply a filter to a hidden layer").
 - `mkAdj` puts the new layer above the active layer. To land inside a group, select a layer inside it;
   for an empty group use `mkAdjInGroup` (adds and removes a throwaway layer).
 - **Moving a group to sit next to another group** (both inside a parent): `move(sibling, PLACEAFTER)` on the
