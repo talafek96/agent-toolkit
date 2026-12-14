@@ -41,12 +41,19 @@ function docInfo(){return d.name+" "+W+"x"+H+" px, "+d.resolution+" ppi, "+Strin
 // ---------- clipping guard ----------
 // Some operations (duplicate, ungroup, moving layers, grouped=false nearby) silently unclip the
 // user's clipped layers. Take a snapshot before you change anything and check it at the end.
-function clipSnapshot(parent, acc){parent=parent||d; acc=acc||[];
+function _layerExists(id){try{var r=new ActionReference(); r.putIdentifier(c("Lyr "),id); executeActionGet(r); return true;}catch(e){return false;}}
+// Records ids without leaving the selection on them: the active layer is put back afterwards, so a script can
+// then delete its own groups (deleting a group that holds the active layer can fail with "Select is not
+// currently available").
+function clipSnapshot(parent, acc){var top=!acc; parent=parent||d; acc=acc||[]; var keep=null;
+  if(top){try{keep=curId();}catch(e){}}
   for(var i=0;i<parent.layers.length;i++){var l=parent.layers[i];
     if(l.typename=="LayerSet") clipSnapshot(l,acc); else if(_g(function(){return l.grouped})===true) acc.push(idOf(l));}
+  if(top&&keep!==null){try{selId(keep);}catch(e){}}
   return acc;}
-// Re-clips anything from the snapshot that lost its clipping; returns a report.
-function clipRestore(ids){var fixed=[]; for(var i=0;i<ids.length;i++){selId(ids[i]); var l=d.activeLayer; if(!l.grouped){l.grouped=true; fixed.push(l.name);}}
+// Re-clips anything from the snapshot that lost its clipping; returns a report. Layers deleted since the
+// snapshot (e.g. your own earlier group you replaced) are skipped.
+function clipRestore(ids){var fixed=[]; for(var i=0;i<ids.length;i++){if(!_layerExists(ids[i])) continue; selId(ids[i]); var l=d.activeLayer; if(!l.grouped){l.grouped=true; fixed.push(l.name);}}
   return fixed.length?("re-clipped: "+fixed.join(", ")):"clipping intact";}
 
 // ---------- selections and masks ----------
