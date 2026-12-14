@@ -18,12 +18,14 @@ JSX=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 # CFURL warnings from osascript are noise; keep real errors and the exit status.
 set +e
 run_it() { osascript -e "tell application \"$APP\"" -e "do javascript (read POSIX file \"$JSX\" as «class utf8»)" -e 'end tell' 2>&1; }
-OUT=$(run_it); RC=$?
-# Photoshop in the background sometimes refuses every command ("... is not currently available")
-# with no dialog open. Bringing it to the front fixes it; retry once.
-if [ $RC -ne 0 ] && printf '%s' "$OUT" | grep -q 'is not currently available'; then
+probe() { osascript -e "tell application \"$APP\"" -e 'do javascript "app.documents.length"' -e 'end tell' 2>&1; }
+# Photoshop in the background sometimes refuses every command ("... is not currently available") with no
+# dialog open; bringing it to the front fixes it. Check that with a harmless probe BEFORE running the script,
+# and never re-run the script itself: a script that failed halfway has already changed the document, and a
+# second run duplicates its layers.
+if probe | grep -q 'is not currently available'; then
   osascript -e "tell application \"$APP\" to activate" >/dev/null 2>&1
-  OUT=$(run_it); RC=$?
 fi
+OUT=$(run_it); RC=$?
 printf '%s\n' "$OUT" | grep -v 'CFURLGetFSRef was passed a URL which has no scheme'
 exit $RC

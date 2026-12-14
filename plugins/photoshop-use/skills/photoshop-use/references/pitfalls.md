@@ -8,8 +8,12 @@
 - `General Photoshop error ... may not be available in this version` is the wrapper around almost any
   script error; the useful part is the line after it (`- Error NNNN: ... Line: N`).
 - `The command "Get" is not currently available` (or "Make") on every script, even a trivial one, with
-  no dialog open: Photoshop is in the background and refusing commands. `run.sh` activates it and retries
-  once. If it still fails, a dialog or an active tool (text, transform) really is open; ask the user.
+  no dialog open: Photoshop is in the background and refusing commands. `run.sh` probes with a harmless
+  command first and activates Photoshop if needed; it never re-runs your script (a script that failed halfway
+  already changed the document, and a second run would duplicate its layers). If it still fails, a dialog or
+  an active tool (text, transform) really is open; ask the user.
+- A script that fails halfway leaves its layers behind. Build into one named group and, on failure, delete
+  only that group before trying again.
   (The same message from ONE specific `mkAdj` call instead means a wrong type id, e.g. `PhtF`.)
 - A PNG's size read back in Photoshop can be off by a fraction of a pixel; compare sizes rounded.
 - Long operations (open, save of a 500 MB TIFF, big smart-object edits) can take minutes; give the
