@@ -39,7 +39,10 @@ Call `ListAgents` and look for a session in the professional's folder. If it isn
 Keep the agent general: fix the cause so the whole class of mistake goes away, not just this instance.
 
 ## 4. Apply to both repos
-1. In the personal repo: `git pull --rebase` first (the agent commits too), make the change, commit
+1. In the personal repo: `git pull --rebase --autostash` first (the agent commits too, and may have uncommitted
+   work you must not stash away from it). Before writing a memory or pitfall, check whether the agent already
+   recorded it (its `learn-from-feedback` often does, seconds after the owner speaks); improve its file rather than
+   overwriting it. Then make the change, commit
    (`skill: …`, `memory: …`, `pitfall: …`, `script: …`), push. Don't edit a file the agent is editing
    right now.
 2. Run `python3 scripts/dev/sync_template.py`. New and unchanged files copy over; **protected** files
