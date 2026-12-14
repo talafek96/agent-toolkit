@@ -89,8 +89,21 @@ function groupSel(name){var a=new ActionDescriptor(); var r=new ActionReference(
   var f=new ActionReference(); f.putEnumerated(c("Lyr "),c("Ordn"),c("Trgt")); a.putReference(c("From"),f);
   var u=new ActionDescriptor(); u.putString(c("Nm  "),name); a.putObject(c("Usng"),s("layerSection"),u); executeAction(c("Mk  "),a,DialogModes.NO); return curId();}
 // New adjustment layer directly ABOVE the active layer (so: select the layer you want it above,
-// or a layer inside a group to land inside it). Returns its id. Not clipped.
-function mkAdj(name, typeId, typeDesc){var a=new ActionDescriptor(); var r=new ActionReference(); r.putClass(c("AdjL")); a.putReference(c("null"),r);
+// or a layer inside a group to land inside it). Returns its id.
+// Clipping: pass clip=true to clip it to the layer below. Without it, it is clipped automatically when it lands
+// inside an existing clipping chain (the layer right above it is clipped); otherwise that chain would now clip to
+// the new layer and the new adjustment would grade everything below (seen: a whole photo turned matte).
+function _aboveActive(){try{var a=d.activeLayer, p=a.parent; for(var i=0;i<p.layers.length;i++){if(p.layers[i].id==a.id) return i>0?p.layers[i-1]:null;}}catch(e){} return null;}
+function mkAdj(name, typeId, typeDesc, clip){
+  // Photoshop unclips the layer above when a new layer is inserted under it, so look BEFORE creating.
+  var above=_aboveActive(); var chain=above && above.typename!="LayerSet" && _g(function(){return above.grouped})===true;
+  var id=_mkAdjRaw(name,typeId,typeDesc); var l=d.activeLayer;
+  if(clip===true || (clip!==false && chain)){selId(id); _clipActive();}
+  if(chain){var aid=above.id; selId(aid); if(!d.activeLayer.grouped) _clipActive();}
+  selId(id); return id;}
+// Create Clipping Mask on the active layer (same as Alt-clicking the line below it).
+function _clipActive(){var r=new ActionReference(); r.putEnumerated(c("Lyr "),c("Ordn"),c("Trgt")); var a=new ActionDescriptor(); a.putReference(c("null"),r); try{executeAction(c("GrpL"),a,DialogModes.NO);}catch(e){}}
+function _mkAdjRaw(name, typeId, typeDesc){var a=new ActionDescriptor(); var r=new ActionReference(); r.putClass(c("AdjL")); a.putReference(c("null"),r);
   var u=new ActionDescriptor(); u.putString(c("Nm  "),name); u.putObject(c("Type"),typeId,typeDesc); a.putObject(c("Usng"),c("AdjL"),u); executeAction(c("Mk  "),a,DialogModes.NO); return curId();}
 // Change an existing adjustment layer's settings (same descriptor builders as mkAdj).
 function setAdj(id, typeId, typeDesc){selId(id); var a=new ActionDescriptor(),r=new ActionReference(); r.putEnumerated(c("AdjL"),c("Ordn"),c("Trgt")); a.putReference(c("null"),r); a.putObject(c("T   "),typeId,typeDesc); executeAction(c("setd"),a,DialogModes.NO);}

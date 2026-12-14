@@ -42,6 +42,11 @@
   clipping chain and comes out clipped too (seen: a Color fill meant for the whole subject clipped to
   it). If that's not what you want, set `d.activeLayer.grouped=false` on YOUR new layer only, or
   create it above the top of the chain.
+- **Inserting an adjustment inside a clipping chain** (above the base, below an already-clipped layer) leaves
+  it unclipped, and Photoshop also unclips the layer above it: the adjustment then grades everything below (a
+  whole photo went matte). `mkAdj` now detects the chain before inserting, clips the new layer and re-clips the
+  one above; pass `clip=true` to force clipping, `clip=false` to prevent it. `clipRestore` can't catch this (the new
+  layer was never in the snapshot); read the layer list after adding.
 - `mkAdj` puts the new layer above the active layer. To land inside a group, select a layer inside it;
   for an empty group use `mkAdjInGroup` (adds and removes a throwaway layer).
 - **Moving a group to sit next to another group** (both inside a parent): `move(sibling, PLACEAFTER)` on the
