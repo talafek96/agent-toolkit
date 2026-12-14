@@ -35,6 +35,11 @@
       "name": "photoshop-use",
       "source": "./plugins/photoshop-use",
       "description": "Claude edits your open Photoshop document (macOS) through its scripting engine: named, masked, reversible adjustment groups, masks built without ML, every result checked on a zoomed preview first."
+    },
+    {
+      "name": "professional",
+      "source": "./plugins/professional",
+      "description": "Turn a good session into a professional: a personal agent repo (skills, memory of your taste, pitfalls, a checker) plus a shareable template, kept in sync, with the creating session as its builder."
     }
   ]
 }

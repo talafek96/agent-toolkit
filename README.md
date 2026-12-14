@@ -11,6 +11,7 @@ Plugins for making a repo work well with coding agents. Installable as a
 | `statusline` | `setup` (started by hand) | A four-row status line: session and tasks; project, branch and git status; model, thinking and context used; cost estimate, time, edits and rate limits, then the transcript path. Plugins can't set a status line themselves, so `/statusline:setup` copies the script next to your settings and points `statusLine` at the copy. It asks before replacing a status line you already have. Run it again after an update to get the new version. Personal: install it at **user** scope. |
 | `vidscribe` | `vidscribe` | Lets Claude "watch" a screen recording: speech in any language, or a mix such as Hebrew with English terms, becomes one fluent word-timed transcript from local whisper.cpp models (one per language you speak, asked once and editable), next to a frame every few seconds. Nothing is uploaded. Needs `ffmpeg` and `whisper-cpp`, and the models for your languages (1.6-3.1 GB each) downloaded once per laptop into `~/Library/Application Support/vidscribe/models` (Linux `~/.local/share/vidscribe/models`). A fork of [YoraiLeviAIAgentBot/vidscribe](https://github.com/YoraiLeviAIAgentBot/vidscribe) (MIT). |
 | `photoshop-use` | `photoshop-use` | Claude edits the document you have open in Photoshop (macOS) by scripting it: colour grades, relighting, recolouring, masks, editable blurs, hand-drawn texture. Everything is named, masked, reversible adjustment groups, checked on a zoomed preview before you see it. Masks are built without ML features unless you allow them (safe for no-AI contests); your own layers, clipping and presets are left alone. Needs Python 3 with Pillow. |
+| `professional` | `create-professional`, `supervise-professional` | Turn a session where you taught Claude a kind of work into a **professional**: an agent in its own private repo (role, a few broad skills, an independent checker, your corrections as memory loaded every session, pitfalls, per-job notes) plus a shareable template of it with an `onboard` interview. A sync script carries generic improvements to the template and blocks your personal data. The creating session stays on as the builder: it watches the agent's live session and fixes both repos. Needs `gh`. |
 
 ## Install
 
@@ -24,6 +25,7 @@ In Claude Code:
 /plugin install statusline@agent-toolkit   # user scope, then /statusline:setup
 /plugin install vidscribe@agent-toolkit
 /plugin install photoshop-use@agent-toolkit
+/plugin install professional@agent-toolkit
 ```
 
 When asked for the scope, choose **project** to give the whole team the plugins: they're
