@@ -1,6 +1,6 @@
 ---
 name: create-professional
-description: "Turn a good working session (or a fresh idea) into a 'professional': a personal agent that lives in its own git repo (role, one skill per step, memory of the owner's taste, pitfalls, an independent checker), plus a shareable template repo of the same agent without the owner's data, so others can build their own. Distils the session's corrections into rules, creates both private GitHub repos, wires memory injection and template sync, and makes this session the agent's builder. Use whenever the user says 'make an agent/expert/helper/assistant/professional out of this', 'distill this session into a repo', 'I want a personal agent for X', 'make a template so others can use it', or describes doing the same kind of work with you again and again."
+description: "Create a 'professional', in either of two modes: distil a good working session into one, or plan one from scratch together with the user (the builder interviews them about the job, their taste and their tools). A professional is a personal agent that lives in its own git repo (role, one skill per step, memory of the owner's taste, pitfalls, an independent checker), plus a shareable template repo of the same agent without the owner's data, so others can build their own. Creates both private GitHub repos, wires memory injection and template sync, and makes this session the agent's builder. Use whenever the user says 'make an agent/expert/helper/assistant/professional out of this', 'distill this session into a repo', 'I want a personal agent for X', 'let's plan/design an assistant that does Y', 'make a template so others can use it', or describes doing the same kind of work with you again and again."
 ---
 
 # Create a professional
@@ -18,8 +18,17 @@ agent work, and every fix lands in both repos.
 The bar is not a product's (no constitution, no Spec Kit, no test suite). It is: the owner likes the
 result, and the same mistake never happens twice.
 
+## 0. Pick the mode
+- **Distil:** the user just did the work with you and liked the result ("make an agent out of this"). The
+  session is the main source; ask only what it doesn't answer.
+- **Plan ahead:** the user knows they want a professional but hasn't done the work with you yet ("I want a
+  personal agent for my taxes / my shoots / my exam prep"). You're designing with them: interview first
+  (section 1b), build a lean first version, then learn the rest by watching it do real work
+  (`supervise-professional`).
+If it's unclear, ask which one in a sentence.
+
 ## 1. Gather before writing
-1. **The session itself is the main source.** List what was done, in order, and every correction the owner
+1. **Distil mode: the session itself is the main source.** List what was done, in order, and every correction the owner
    gave, in their words. Corrections become `memory/feedback-*` rules; repeated steps become skills; traps
    become `PITFALLS.md`. If the session was compacted, read its transcript
    (`~/.claude/projects/<project-slug>/<session-id>.jsonl`) for the exact words.
@@ -33,8 +42,26 @@ result, and the same mistake never happens twice.
 Ask only what you can't find: the name (suggest `<domain>-helper`), and anything personal you'd otherwise
 guess.
 
+## 1b. Plan-ahead mode: the interview
+Ask in short rounds (2-4 questions each, with defaults or examples in brackets so answering is quick), and let
+each round build on the last. Stop when you could write the role, the steps and the first rules; the rest is
+learned from use. Cover:
+- **The job:** what it should do for them, how often, and what a finished result looks like (a file, a
+  board, an edit, a message draft). Ask for a real recent example and what they'd have changed in it.
+- **Good vs bad:** what "great" looks like to them, what they hate, past attempts (other tools, people) and
+  why they fell short. These become the first `feedback-*` rules, marked as stated preferences.
+- **Inputs and tools:** where the material comes from (folders, apps, accounts, chats), which apps it must
+  drive, what's already installed, which keys exist (by name only).
+- **Boundaries:** what it may do alone vs ask first (sending, buying, deleting, publishing), privacy (whose
+  data is in it), language.
+- **Checking:** how they judge a result, so you can give the agent a checker with the same criteria.
+- **Sharing:** should the template exist now, or later once the agent has learned something worth sharing?
+Summarise the design back in a few lines (role, skills, rules, checker, tools) and get a yes before building.
+Then build lean: broad skills, few rules, no scripts until a chore recurs. The first real job, watched by
+you, will teach more than the interview.
+
 ## 2. Decide the shape (keep it general)
-A professional is an expert with judgment, not a museum of the session's one-off tools.
+In both modes, a professional is an expert with judgment, not a museum of the session's one-off tools.
 - **Skills: few and broad**, one per step of the work (start / do / check / learn), each written as how an
   expert thinks about it, with the session's lessons as principles and numbers. Not one skill per task
   the session happened to do.

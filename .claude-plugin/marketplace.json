@@ -39,7 +39,7 @@
     {
       "name": "professional",
       "source": "./plugins/professional",
-      "description": "Turn a good session into a professional: a personal agent repo (skills, memory of your taste, pitfalls, a checker) plus a shareable template, kept in sync, with the creating session as its builder."
+      "description": "Create a professional: distil a good session, or plan one ahead with the builder interviewing you. A personal agent repo (skills, memory of your taste, pitfalls, a checker) plus a shareable template, kept in sync, with the creating session as its builder."
     }
   ]
 }

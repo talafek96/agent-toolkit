@@ -1,11 +1,17 @@
 # professional
 
-You worked a task with Claude, corrected it until you liked the result, and you'll do this kind of work
-again. This plugin turns that session into a **professional**: an agent that lives in its own repo and
-already knows the job, your taste and every mistake it made before.
+A **professional** is an agent that lives in its own repo and already knows the job, your taste and every
+mistake it made before. This plugin makes one with you, in either of two ways:
+
+- **Distil a session:** you worked a task with Claude, corrected it until you liked the result, and you'll do
+  this kind of work again. The session becomes the professional.
+- **Plan one ahead:** you know you want a professional for some kind of work. The builder interviews you
+  (the job, what good and bad look like, your tools, what it may do alone, how you judge a result), builds a
+  lean first version, and learns the rest by watching it do real work.
 
 ## What you get
-- **`create-professional`**: distils the session into two private GitHub repos:
+- **`create-professional`**: distils a session, or interviews you to plan one, then creates two private
+  GitHub repos:
   - **yours**: a `CLAUDE.md` with its role and workflow, a few broad skills (start, do, check, learn), an
     independent checker subagent, `memory/` with your corrections as rules (loaded every session),
     `PITFALLS.md`, per-job notes;
