@@ -31,6 +31,9 @@
 - `ps.jsx` sets ruler units to pixels, but **path point coordinates are in points**:
   multiply pixels by `72 / d.resolution` (`px2pt`). Strokes built in pixels land in the wrong place or
   paint nothing at 300 ppi.
+- **Text layers:** `textItem.size` is in points, not pixels: at 300 ppi, 100 "px" of type is `100*72/300` pt. Set
+  the ruler and type units explicitly (`app.preferences.typeUnits = TypeUnits.PIXELS`) or convert with `px2pt`,
+  and check the text layer's bounds after creating it. `textItem.position` is the baseline start, not the top-left.
 - A PNG you import must be exactly the document's pixel size; duplicating a layer between documents
   keeps its pixel position, so a smaller PNG ends up offset.
 
