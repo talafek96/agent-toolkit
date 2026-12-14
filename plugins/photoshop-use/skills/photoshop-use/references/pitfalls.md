@@ -55,6 +55,8 @@
 - **Replace Contents on a smart object** with a file of a different pixel size rescales it to the old bounds, so
   the new content lands at the wrong size and place. Keep replacement files the exact size of the original (pad
   with transparency), or delete and rebuild the layer, then re-add its clipped adjustments (they go last).
+- **Masking a layer that has clipped adjustments above it** (delete + make a mask) unclipped them all, and the
+  unmasked ones graded the whole photo. `maskFromSel`, `revealAll` and `deleteMask` now restore that clipping chain.
 - `mkAdj` puts the new layer above the active layer. To land inside a group, select a layer inside it;
   for an empty group use `mkAdjInGroup` (adds and removes a throwaway layer).
 - **Moving a group to sit next to another group** (both inside a parent): `move(sibling, PLACEAFTER)` on the

@@ -64,10 +64,16 @@ function loadT(id){var a=new ActionDescriptor(); a.putReference(c("null"),_fsel(
 function addT(id){var a=new ActionDescriptor(); a.putReference(c("null"),_trsp(id)); a.putReference(c("T   "),_fsel()); executeAction(c("Add "),a,DialogModes.NO);}
 function subT(id){var a=new ActionDescriptor(); a.putReference(c("null"),_trsp(id)); a.putReference(c("From"),_fsel()); executeAction(c("Sbtr"),a,DialogModes.NO);}
 function intT(id){var a=new ActionDescriptor(); a.putReference(c("null"),_trsp(id)); a.putReference(c("With"),_fsel()); executeAction(c("Intr"),a,DialogModes.NO);}
+// Ids of the clipped layers directly above the active layer (its clipping chain). Mask operations on the base
+// layer (deleteMask + make mask) can unclip them; _chainRestore puts them back.
+function _chainAbove(){var ids=[]; try{var a=d.activeLayer, p=a.parent, k=-1; for(var i=0;i<p.layers.length;i++){if(p.layers[i].id==a.id){k=i;break;}}
+  for(var j=k-1;j>=0;j--){var L=p.layers[j]; if(L.typename!="LayerSet" && _g(function(){return L.grouped})===true) ids.push(L.id); else break;}}catch(e){} return ids;}
+function _chainRestore(ids, baseId){for(var i=ids.length-1;i>=0;i--){try{selId(ids[i]); if(!d.activeLayer.grouped) _clipActive();}catch(e){}} if(baseId!==undefined) selId(baseId);}
 // Layer mask on the ACTIVE layer or group: from the selection / white / removed.
-function maskFromSel(){deleteMask(); var a=new ActionDescriptor(); a.putClass(c("Nw  "),c("Chnl")); var r=new ActionReference(); r.putEnumerated(c("Chnl"),c("Chnl"),c("Msk ")); a.putReference(c("At  "),r); a.putEnumerated(c("Usng"),c("UsrM"),c("RvlS")); executeAction(c("Mk  "),a,DialogModes.NO);}
-function revealAll(){deleteMask(); var a=new ActionDescriptor(); a.putClass(c("Nw  "),c("Chnl")); var r=new ActionReference(); r.putEnumerated(c("Chnl"),c("Chnl"),c("Msk ")); a.putReference(c("At  "),r); a.putEnumerated(c("Usng"),c("UsrM"),c("RvlA")); executeAction(c("Mk  "),a,DialogModes.NO);}
-function deleteMask(){try{var a=new ActionDescriptor(),r=new ActionReference(); r.putEnumerated(c("Chnl"),c("Chnl"),c("Msk ")); a.putReference(c("null"),r); executeAction(c("Dlt "),a,DialogModes.NO);}catch(e){}}
+function maskFromSel(){var _ch=_chainAbove(), _b=curId(); _deleteMaskRaw(); var a=new ActionDescriptor(); a.putClass(c("Nw  "),c("Chnl")); var r=new ActionReference(); r.putEnumerated(c("Chnl"),c("Chnl"),c("Msk ")); a.putReference(c("At  "),r); a.putEnumerated(c("Usng"),c("UsrM"),c("RvlS")); executeAction(c("Mk  "),a,DialogModes.NO); _chainRestore(_ch,_b);}
+function revealAll(){var _ch=_chainAbove(), _b=curId(); _deleteMaskRaw(); var a=new ActionDescriptor(); a.putClass(c("Nw  "),c("Chnl")); var r=new ActionReference(); r.putEnumerated(c("Chnl"),c("Chnl"),c("Msk ")); a.putReference(c("At  "),r); a.putEnumerated(c("Usng"),c("UsrM"),c("RvlA")); executeAction(c("Mk  "),a,DialogModes.NO); _chainRestore(_ch,_b);}
+function deleteMask(){var _ch=_chainAbove(), _b=curId(); _deleteMaskRaw(); _chainRestore(_ch,_b);}
+function _deleteMaskRaw(){try{var a=new ActionDescriptor(),r=new ActionReference(); r.putEnumerated(c("Chnl"),c("Chnl"),c("Msk ")); a.putReference(c("null"),r); executeAction(c("Dlt "),a,DialogModes.NO);}catch(e){}}
 
 // Bring a PNG (made by masks.py, EXACTLY W x H, mask stored in its alpha) in as a temporary
 // top layer. Returns its id; remove it with removeId(id) when done.
