@@ -47,6 +47,11 @@
   whole photo went matte). `mkAdj` now detects the chain before inserting, clips the new layer and re-clips the
   one above; pass `clip=true` to force clipping, `clip=false` to prevent it. `clipRestore` can't catch this (the new
   layer was never in the snapshot); read the layer list after adding.
+- **Bringing a layer in (duplicate from another document, place, move) right above a clipped adjustment**
+  can break the chain and leave an adjustment unclipped, grading the whole picture. Build in this order: bring
+  in every image layer of the object first, add its clipped adjustments last, then read the layer list and
+  check every adjustment meant for one object says `clipped`. `clipRestore` only protects layers that existed
+  before the script.
 - `mkAdj` puts the new layer above the active layer. To land inside a group, select a layer inside it;
   for an empty group use `mkAdjInGroup` (adds and removes a throwaway layer).
 - **Moving a group to sit next to another group** (both inside a parent): `move(sibling, PLACEAFTER)` on the
