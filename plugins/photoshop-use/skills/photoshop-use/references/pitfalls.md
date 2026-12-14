@@ -21,6 +21,12 @@
 - The user may be clicking in Photoshop while you work. Keep scripts short and self-contained, select
   layers by id/name inside the script, and never assume the active layer is what you left.
 
+- A scripted **Place** (`Plc `) can leave Photoshop inside a pending free transform: every later command
+  fails with "Select is not currently available". Instead open the file (`app.open`), duplicate its layer into
+  the document (`layer.duplicate(targetDoc)`), close it, convert to a smart object, then transform with
+  `layer.resize` / `rotate` / `translate` or Action Manager `transform`. (If it already happened, the user
+  presses Return or Esc in Photoshop.)
+
 **Units and geometry**
 - `ps.jsx` sets ruler units to pixels, but **path point coordinates are in points**:
   multiply pixels by `72 / d.resolution` (`px2pt`). Strokes built in pixels land in the wrong place or
