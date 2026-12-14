@@ -31,6 +31,7 @@ Call `ListAgents` and look for a session in the professional's folder. If it isn
 | A skill didn't trigger | its `description` (the trigger), not its body |
 | It took a wrong or long route | the skill's steps; say why the right route is right |
 | The owner corrected taste | the agent should record it itself; if it didn't, write the `memory/feedback-*` file |
+| The owner keeps catching what the checker should have | trace in the transcript whether the check ran at all; make it a gate (CLAUDE.md hard rule) and add a measuring script for that miss |
 | A tool or API trap | `PITFALLS.md` entry, or a fix in the script so the trap can't happen |
 | It re-wrote the same helper code across jobs | now it earns a script in `scripts/` |
 | A rule that is too specific to one job | generalize it into a principle, or move it to the job's notes |

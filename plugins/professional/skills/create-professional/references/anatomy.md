@@ -31,6 +31,12 @@ phrases that should trigger it. Typical set:
 `.claude/agents/<critic>.md`: `tools: Read, Bash` (measure only), `model: sonnet`, a strict rubric
 (PASS/FAIL per check, a verdict, the top 3 fixes). It is given the outputs, not the builder's opinion.
 
+## Make the check a gate, not a habit
+Agents skip their own review under pressure (many mid-task requests) and, when they do look, check only what they
+meant to do. So: (1) a hard rule in CLAUDE.md that nothing is reported as done until the checker subagent returned
+a pass; (2) the checker first lists anything wrong anywhere, before its checklist; (3) a measuring script for the
+miss that keeps recurring (e.g. a seam checker), because evidence beats attention.
+
 ## Memory
 `memory/MEMORY.md` index + one fact per file:
 ```markdown
