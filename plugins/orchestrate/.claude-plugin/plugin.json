@@ -1,6 +1,6 @@
 {
   "name": "orchestrate",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Lead a feature as the senior engineer: a strong model plans, briefs cheaper subagents, reviews their work adversarially and reports at checkpoints, raising to you only what truly needs you.",
   "author": { "name": "Tal Afek", "url": "https://github.com/talafek96" },
   "homepage": "https://github.com/talafek96/agent-toolkit",

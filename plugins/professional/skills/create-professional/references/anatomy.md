@@ -35,7 +35,9 @@ phrases that should trigger it. Typical set:
 Agents skip their own review under pressure (many mid-task requests) and, when they do look, check only what they
 meant to do. So: (1) a hard rule in CLAUDE.md that nothing is reported as done until the checker subagent returned
 a pass; (2) the checker first lists anything wrong anywhere, before its checklist; (3) a measuring script for the
-miss that keeps recurring (e.g. a seam checker), because evidence beats attention.
+miss that keeps recurring (e.g. a seam checker), because evidence beats attention; (4) a round limit (two by
+default): if the checker still says fix after that, show the owner the result with the open notes, because an
+uncapped loop burns hours and a checker can contradict itself.
 
 ## Memory
 `memory/MEMORY.md` index + one fact per file:

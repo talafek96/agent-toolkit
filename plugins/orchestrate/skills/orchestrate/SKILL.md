@@ -56,11 +56,15 @@ when its unit is done; yours is the long one, so keep it small.
    - Does it build and pass?
 
    Assume the junior got something subtly wrong until you have verified otherwise.
+   Once a check has passed, don't run it again unless the code under it changed.
+   The same goes for objections: a subagent's warning is a claim to check, not a
+   reason to stop.
 
 5. **Send feedback and iterate.** When something is off, send the subagent precise,
    actionable feedback (what's wrong, why, and the constraint it violated) and have
-   it fix and re-prove. Repeat until the output is correct and aligned. Don't accept
-   "close enough", and don't quietly fix large things yourself that the subagent
+   it fix and re-prove. Allow two rounds of feedback per unit. If it is still wrong
+   after that, the brief or the split is the problem: rewrite the brief for a fresh
+   subagent, or fix it yourself. Don't accept "close enough", and don't quietly fix large things yourself that the subagent
    should redo: that defeats the cost split and hides the gap. Small surgical
    corrections by you are fine when cheaper than a round trip.
 
