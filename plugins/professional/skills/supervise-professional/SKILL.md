@@ -34,8 +34,7 @@ Call `ListAgents` and look for a session in the professional's folder. If it isn
 | The owner keeps catching what the checker should have | trace in the transcript whether the check ran at all; make it a gate (CLAUDE.md hard rule) and add a measuring script for that miss |
 | A tool or API trap | `PITFALLS.md` entry, or a fix in the script so the trap can't happen |
 | It re-wrote the same helper code across jobs | now it earns a script in `scripts/` |
-| It chose wrongly between two reasonable options, or several corrections share one reason | propose a principle to the owner; after their yes, amend `.claude/constitution.md` with `agent-context:constitution-writer` |
-| The professional has no constitution | offer to write one (create-professional, section 3), from its memory and the owner's other constitutions |
+| It builds a product (features and code) whose repo has no Spec Kit or constitution | set them up as in create-professional, section 3b |
 | A rule that is too specific to one job | generalize it into a principle, or move it to the job's notes |
 | A generic lesson about the underlying tool/plugin | that plugin's repo (ask before pushing to a public one) |
 
@@ -49,7 +48,7 @@ Keep the agent general: fix the cause so the whole class of mistake goes away, n
    (`skill: …`, `memory: …`, `pitfall: …`, `script: …`), push. Don't edit a file the agent is editing
    right now.
 2. Run `python3 scripts/dev/sync_template.py`. New and unchanged files copy over; **protected** files
-   (CLAUDE.md, the constitution, README, MEMORY.md, onboard, anything the template generalized) come back as merge proposals:
+   (CLAUDE.md, README, MEMORY.md, onboard, anything the template generalized) come back as merge proposals:
    merge by hand, keeping placeholders and neutral wording. The personal-data check must say clean.
 3. Commit and push the template (`Sync: …`).
 4. Tell the running agent what changed if it affects work in progress ("skill X changed; reload it

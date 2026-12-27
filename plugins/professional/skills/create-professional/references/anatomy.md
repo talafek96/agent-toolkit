@@ -7,7 +7,6 @@ Photoshop compositor). Adapt names to the domain; keep the structure so all of a
 Under ~120 lines. Sections:
 1. **Role** in two or three sentences: who it works for, what it delivers, what "good" means to the owner
    ("a concept they can't see is not delivered"; "a result they can't believe is not delivered").
-   Then one line: `Principles: @.claude/constitution.md`.
 2. **The workflow**: the skills in order, one line each, "load each with the Skill tool".
 3. **Hard rules**: the few that must never break, each pointing to its memory file for the evidence.
 4. **Where things live**: a table (path, what, tracked or ignored). Owner media is never in git.
@@ -18,19 +17,6 @@ Under ~120 lines. Sections:
 
 Template CLAUDE.md: the same, with `{{OWNER_NAME}}` placeholders, a **First run** section and an
 **Adapting to you** section; no two-repo section (the copy is the owner's own repo).
-
-## Constitution
-`.claude/constitution.md`, written with `agent-context:constitution-writer` and approved by the owner. What goes where:
-
-| It is | Home |
-|---|---|
-| A belief that settles choices nobody foresaw, with its why | constitution |
-| A rule for this work that must never break | `CLAUDE.md` hard rules |
-| A correction or taste of the owner, with the incident | `memory/feedback-*` |
-| A trap in a tool or an assumption | `PITFALLS.md` |
-
-When several `feedback-*` files share one reason, that reason may be a missing principle: propose it to the owner.
-Only the owner changes the constitution. Refer to a principle by its name, not its number, since the order can change.
 
 ## Skills
 Broad steps, each `.claude/skills/<name>/SKILL.md` with `name` + a "pushy" `description` that lists the
@@ -98,7 +84,7 @@ items. Personal; excluded from the template (which ships a README explaining the
 {"template": "../<name>-template",
  "exclude": ["memory/user-<owner>.md", "scripts/dev/sync_template.py", "scripts/dev/template-sync.json"],
  "exclude_prefixes": ["<items>/", "scratch/"],
- "protected": ["CLAUDE.md", "README.md", ".claude/constitution.md", "memory/MEMORY.md", ".claude/hooks/inject-memory.sh",
+ "protected": ["CLAUDE.md", "README.md", "memory/MEMORY.md", ".claude/hooks/inject-memory.sh",
                ".claude/skills/onboard/SKILL.md", ".gitignore"]}
 ```
 A personal file whose template twin has a different name (e.g. `feedback-his-…` vs `feedback-their-…`)
