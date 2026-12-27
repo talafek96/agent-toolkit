@@ -1,7 +1,7 @@
 {
   "name": "professional",
-  "version": "0.2.2",
-  "description": "Create a professional: a personal agent in its own repo (skills, memory of your taste, pitfalls, an independent checker) plus a shareable template, kept in sync. Distil a good session into one, or plan one ahead with the builder interviewing you. The creating session stays on as its builder, watching it work and fixing both repos.",
+  "version": "0.3.0",
+  "description": "Create a professional: a personal agent in its own repo (a constitution, skills, memory of your taste, pitfalls, an independent checker) plus a shareable template, kept in sync. Distil a good session into one, or plan one ahead with the builder interviewing you. The creating session stays on as its builder, watching it work and fixing both repos.",
   "author": {
     "name": "Tal Afek",
     "url": "https://github.com/talafek96"

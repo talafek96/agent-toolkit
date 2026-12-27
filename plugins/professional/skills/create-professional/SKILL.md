@@ -15,8 +15,9 @@ owner's taste, and every mistake it made before. Two repos are made together:
 The session that creates them stays on as the **builder** (`supervise-professional`): it watches the
 agent work, and every fix lands in both repos.
 
-The bar is not a product's (no constitution, no Spec Kit, no test suite). It is: the owner likes the
-result, and the same mistake never happens twice.
+The bar: the owner likes the result, and the same mistake never happens twice. That takes a **constitution**
+(section 3), the few beliefs that settle a choice no rule foresaw. It doesn't take a product's machinery: no
+Spec Kit and no test suite, unless the professional leads a software project (then see "When it leads a product").
 
 ## 0. Pick the mode
 - **Distil:** the user just did the work with you and liked the result ("make an agent out of this"). The
@@ -35,6 +36,9 @@ If it's unclear, ask which one in a sentence.
 2. **The owner's sibling professionals**, if any (look in `~/projects/` for `*-helper`, `*-assistant`
    repos with a matching `-template`): reuse their layout, hook, settings and conventions so all their
    agents feel the same. Read their `CLAUDE.md`, one `learn-from-feedback`, the `onboard` skill, the hook.
+   **Read every constitution the owner already has**, in professionals and in products
+   (`ls ~/projects/*/.claude/constitution.md ~/projects/*/.specify/memory/constitution.md`): beliefs that come back
+   across them are the owner's own, and leaving one out is a mistake they will notice.
 3. **The owner's stated ideology**, if they point you at one (talks, docs): follow it over these defaults.
 4. **Existing plugins** that already do the mechanics (a tool-driving skill, memory plugins): the
    professional *uses* them via `.claude/settings.json`; it doesn't copy them.
@@ -52,6 +56,8 @@ learned from use. Cover:
   why they fell short. These become the first `feedback-*` rules, marked as stated preferences.
 - **Inputs and tools:** where the material comes from (folders, apps, accounts, chats), which apps it must
   drive, what's already installed, which keys exist (by name only).
+- **Beliefs:** when two good options conflict, which wins (fast or careful, its judgment or theirs)? What must
+  never happen? Why? Their reasons go into the constitution in their words.
 - **Boundaries:** what it may do alone vs ask first (sending, buying, deleting, publishing), privacy (whose
   data is in it), language.
 - **Checking:** how they judge a result, so you can give the agent a checker with the same criteria.
@@ -76,6 +82,7 @@ In both modes, a professional is an expert with judgment, not a museum of the se
 ## 3. Build the personal repo
 Layout and file templates: `references/anatomy.md`. In short:
 ```
+.claude/constitution.md   the beliefs behind it all, each with its why; imported by CLAUDE.md
 CLAUDE.md                 role, workflow (skills in order), hard rules, where things live, two-repo rule, git
 .claude/skills/<step>/    start · do · check · learn-from-feedback
 .claude/agents/<critic>   independent checker
@@ -86,9 +93,28 @@ memory/                   MEMORY.md, user-<owner>.md, feedback-*.md (from the co
 PITFALLS.md  references/  scripts/  scripts/dev/sync_template.py + template-sync.json
 <items>/                  per-job notes; .gitignore keeps the owner's media, scratch and HANDOFF out
 ```
+- **Write the constitution with the `agent-context:constitution-writer` skill** (same marketplace). Load it; don't write
+  one from memory. If it isn't installed, ask the owner to run `/plugin install agent-context@agent-toolkit`.
+  - Give it as sources: the interview or session, the corrections, and the owner's other constitutions. Its rule holds
+    here too: every principle and its reason come from the owner or the evidence, never from you.
+  - Go through the owner's existing principles one by one: carry over, adapt, or leave out with a reason. Show that
+    list with the draft, so nothing disappears silently.
+  - Usually 4-8 short principles, ordered so the earlier one wins. Typical for a professional: the one thing that must
+    never happen (non-negotiable), who decides what, ask before it hurts, show evidence before calling it done, fix
+    the file rather than the prompt, simplicity.
+  - The owner approves it before it is wired in: `Principles: @.claude/constitution.md` near the top of `CLAUDE.md`.
+    Without that import the agent never sees it.
+  - Run its `check_constitution.py`. Then move out of `CLAUDE.md` and memory whatever now has its home there.
 - Lint `CLAUDE.md` with agent-context's `claude-md-standards` linter.
 - Smoke-test every script on real input before committing (one real run each).
 - Commit, then `gh repo create <owner>/<name> --private --source . --push`.
+
+### When it leads a product
+If the professional plans or manages a software project in its own repo, that product gets **its own constitution**, made
+the same way, at `.specify/memory/constitution.md` when Spec Kit is used. Engineering beliefs belong there (fail fast,
+never lose someone's work, simplicity, stability before features, tests as the contract): offer the ones the owner's
+other products have, and take the owner's yes. When the professional's `CLAUDE.md` already imports the product's, don't
+repeat a principle in both files.
 
 ## 4. Build the template
 Copy the tracked files except personal ones (owner profile, per-item notes, personal-only memory), then:
@@ -97,10 +123,12 @@ Copy the tracked files except personal ones (owner profile, per-item notes, pers
   **Adapting to you** section (the shipped rules are `origin: template-default`; the owner's word wins; rewrite,
   don't pile up). README: create your own private repo with
   `gh repo create my-<name> --template <owner>/<name>-template --private --clone`, prerequisites, "say hi".
+- `.claude/constitution.md`: the same beliefs in neutral words, reasons included, minus anything only this owner would
+  want. Say in `CLAUDE.md` → Adapting to you that these are starting defaults the new owner confirms.
 - `memory/user-<role>.md` as a placeholder with `status: placeholder`; every `feedback-*` rewritten with
   neutral evidence (no names, no quotes that identify anyone) and `origin: template-default`.
 - `.claude/skills/onboard/SKILL.md`: template check, resume, silent tools check, a short interview in
-  rounds, write the profile, fill placeholders, list missing tools, commit.
+  rounds, write the profile, fill placeholders, go through the constitution's principles (keep, reword, drop), list missing tools, commit.
 - The hook from `assets/inject-memory.sh` (template-origin warning + first-run notice).
 - Grep for the owner's name, handles, paths, emails and the people in their work; must be empty.
 - Commit, `gh repo create <owner>/<name>-template --private --source . --push`, then
