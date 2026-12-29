@@ -74,6 +74,12 @@ brightens and warms through a mask shaped like the light. It keeps the texture u
 Overlay colour fills lay a haze over everything; Inner Glow / Outer Glow layer styles on a soft
 cut-out make outlines and stripes that read as fake.
 
+**Colour is not Curves.** Match or shift colour with the tools a retoucher would reach for:
+Hue/Saturation, Color Balance, Selective Color, Photo Filter, or a Solid Color layer in Color or Soft
+Light. Curves is for light and contrast: a few points on the RGB curve, on its own layer. Per-channel
+or many-point Curves only when nothing simpler gets there, and then say so in the report. A fitted
+R/G/B curve may match the numbers, but the user can't read it, tune it or learn from it.
+
 **Rim light with volume** comes from the cut-out itself: `exportAlpha(subjectId, a.png)`, then
 `masks.py rim a.png rim.png --thin 6 --thick 40 --y0 .25 --y1 .55` (thin at the top, thick lower
 down), multiplied with a mask for the side the light comes from. Light comes from a source: decide

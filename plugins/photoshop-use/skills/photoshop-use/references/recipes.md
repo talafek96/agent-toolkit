@@ -75,7 +75,7 @@ through a transparent object (glass, a blade) must be included up to that object
 A Curves layer through a wedge mask: full on the side facing the light, ~60% on the other side,
 fading out upward between ~27% and ~53% of the height (`masks.py poly` wedges × `ramp --y0 .27
 --y1 .53`), intersected with the hair mask.
-- Curves Cmps (0,0) (50,58) (140,200) (255,255), Red 128→140, Blue 128→112.
+- Curves Cmps (0,0) (50,58) (140,200) (255,255) for the light, plus a warm Photo Filter or Color Balance (red and yellow up) for the colour.
 Put it in a group `Backlight - hair sides`, group opacity ~85%.
 
 ## 5. Rim light with volume
@@ -88,7 +88,7 @@ python3 S/masks.py rim TMP/subj_alpha.png TMP/rim.png --thin 6 --thick 40 --y0 .
 python3 S/masks.py combine TMP/rim_side.png TMP/rim.png TMP/side_wedges.png TMP/hair.png
 python3 S/masks.py to-alpha TMP/rim_side.png TMP/rim_side_a.png
 ```
-Curves through it: Cmps (0,0) (40,62) (120,212) (255,255), Red 128→145, Blue 128→105.
+Curves through it: Cmps (0,0) (40,62) (120,212) (255,255) for the light, plus a warm Photo Filter or Color Balance (red and yellow up) for the colour.
 The result should look like translucent hair catching light, not an outline. Zoom on it.
 
 ## 6. Warm/cool the subject
